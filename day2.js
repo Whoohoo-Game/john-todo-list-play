@@ -11,12 +11,13 @@ const PAUL_COL = { coat: '#9a6f3f', legs: '#54402f', skin: '#e0ac86', hair: '#4a
 const GROOM_COL = { coat: '#41557a', legs: '#33405a', skin: '#f2c9ac', hair: '#6b4a2e', shirt: '#fbf6ea' };
 const BRIDE_COL = { coat: '#fbf5e6', legs: '#efe6d2', skin: '#f6d0b4', hair: '#b5703a', shirt: '#fffaf0' };
 const WALTZ = [[74, 1], [78, 1], [81, 1], [79, 2], [78, 1], [76, 1], [78, 1], [79, 1], [78, 2], [76, 1], [74, 1], [78, 1], [81, 1], [86, 2], [85, 0.5], [83, 0.5], [81, 3]];
+const WALTZ_AT = WALTZ.reduce((o, [, b], i) => (o.push(i ? o[i - 1] + WALTZ[i - 1][1] : 0), o), []); // the beat each note falls on
 const isDay2 = () => state.day.n === 2;
 
 function startDay2Bench() { // the bench as it was yesterday, with one more block on it
   const s = state, D = s.day;
   D.n = 2; D.sub = {}; D.done = {}; D.deal = 0; D.over = 0;
-  Object.assign(s, { phase: 'carve', pt: 0, fig: 1, p: 0, figT: 0, marks: [], shav: [], knife: [...KNIFE_REST], carving: false, row: tune.day2Row, place: null, arrive: 1, cough: null, coughed: {}, heavyDone: false, afterHeavy: -1, reach: null, paul: null });
+  Object.assign(s, { phase: 'carve', pt: 0, fig: 1, p: 0, figT: 0, marks: [], shav: [], knife: [...KNIFE_REST], carving: false, row: tune.day2Row, place: null, arrive: 1, cough: null, coughed: {}, heavyDone: false, afterHeavy: -1, reach: null, paul: null, gouge: [], gouged: {}, blood: [], bloodHand: 0 });
   s.notch.fill(0); cut('bench');
 }
 // One figure. The bargain outside is struck while he carves, and waits for him to be busy with it.
@@ -30,7 +31,7 @@ function updateBench2(dt) {
 }
 
 Object.assign(SUB, {
-  chair: () => ({ m: 'drag', k: 0, look: 0, z: 0, scr: 0, bow: 0 }),
+  chair: () => ({ m: 'look', k: 1, look: 0, z: 0, scr: 0, bow: 0 }),
   door: () => ({ m: 'out', jx: 905, px: 1020, push: 0, warm: 0, beat: 0, off: 0 }),
   wedding: () => ({ u: 0, nt: 0.3, i: 0, ang: 0 }),
 });
@@ -41,15 +42,11 @@ Object.assign(DAY1, {
   // D2.4: the chair pulled out to the window. He looks. Nothing comes.
   chair(dt, D) {
     const S = sub('chair'); S.mt += dt;
-    if (S.m === 'drag') {
-      const d = D.t > 0.5 ? dragged(dt) : 0; S.k = Math.min(1, S.k + d / (tune.chairDrag * (isDay3() ? tune.chairDay3 : 1))); S.v = d;
-      if (d > 2 && state.t - S.scr > 0.34) { S.scr = state.t; sfx('scrapeChair'); }
-      if (S.k >= 1) { S.rest = (S.rest || 0) + dt; if (S.rest > 0.7) { mode(S, 'look'); cutFlash(); sfx('creak'); } }
-    } else if (S.m === 'look') {
+    if (S.m === 'look') { // he stands at the window; hold to look
       const on = held() && S.mt > 0.6;
       S.look = Math.min(1, S.look + (on ? dt / tune.lookTime : 0)); // what he has looked is looked; it never comes to anything
       S.z += ((on ? 0.25 + S.look * 0.75 : S.look * 0.5) - S.z) * Math.min(1, dt * 0.8);
-      if (isDay3() && S.look >= tune.lookDay3) startTrans('bulbs', 'match'); // D3.2: this time she is there
+      if (isDay3() && S.look >= tune.lookDay3) { D.scene = 'bulbs'; D.t = 0; events.push({ type: 'scene', name: 'bulbs' }); } // D3.2: this time she is there; the memory grows out of this very frame
       else if (S.look >= 1) mode(S, 'end');
     } else { S.bow = near01(S.mt, 0.6, 2.2); S.z += (0 - S.z) * Math.min(1, dt * 1.1); if (S.mt > tune.lookAfter) startTrans(isDay3() ? 'sign' : 'street', 'slide'); }
   },
@@ -78,15 +75,13 @@ Object.assign(DAY1, {
   // D2.10: the memory lasts exactly as long as the spring: the tune, the light and the two of them slow together.
   wedding(dt, D) {
     const S = sub('wedding'); S.mt += dt; S.u = Math.min(1, S.u + dt / tune.springTime);
+    if (!S.carried) { S.carried = true; const B = sub('drawer'); if (B.wi != null) { S.i = B.wi; S.nt = Math.max(0, B.wnt); } } // the same tune, not a note missed
     const drag = 1 + 2.6 * Math.pow(S.u, 5); S.ang += dt * 1.5 / drag * (S.u < 1 ? 1 : 0);
-    if (S.u < 1) { S.nt -= dt; if (S.nt <= 0) { const [m, b] = WALTZ[S.i % WALTZ.length]; S.i++; S.nt += b * 0.4 * drag; music('boxNote', m, b * 0.4 * drag, tune.musicVol * 1.1); } }
+    if (S.u < 1) { S.nt -= dt; if (S.nt <= 0) { const [m, b] = WALTZ[S.i % WALTZ.length]; S.i++; S.nt += b * 0.4 * drag; music('boxNote', m, b * 0.4 * drag, tune.musicVol * 1.1);
+      const at = WALTZ_AT[(S.i - 1) % WALTZ.length]; if (at % 3 === 0) music('weddingBar', at / 3, 0.4 * drag, tune.weddingPiano * (1 - 0.6 * S.u)); } } // the piano keeps the box's time, slowing with it
     else { S.end = (S.end || 0) + dt; if (S.end > 1.6) { mode(sub('drawer'), 'still'); startTrans('drawer', 'fade'); } }
   },
 });
-DAY1_INSERT.wedding = (c, D, r) => { // the key, turning back
-  const S = sub('wedding'), a = near01(S.mt, 1.6, 2.6); if (a <= 0) return;
-  c.save(); c.globalAlpha = a; drawFramed(c, 'boxkey', S.mt, { x: r.x + r.w - 262, y: r.y + r.h - 202, w: 236, h: 176 }); c.restore();
-};
 
 // ---- Things --------------------------------------------------------------------------------------
 function armchair(c, x, y, s) { // her velvet armchair, seen from the front, worn and empty
@@ -97,11 +92,6 @@ function armchair(c, x, y, s) { // her velvet armchair, seen from the front, wor
     pg(c, [[56, -114], [108, -114], [102, -146], [62, -146]], '#b28c57'); pg(c, [[56, -148], [106, -160], [108, -150], [60, -140]], '#c9a26a'); // the sewing basket, its lid half open
   });
   [[-36, -172], [0, -176], [36, -172], [-18, -142], [18, -142]].forEach(([a, b]) => fe(c, a, b, 3, 3, '#71404b')); c.restore();
-}
-function woodChair(c, x, y, s, rot = 0) { // a plain garden chair, side view, its back to the left
-  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
-  inked(() => { const w = '#8a6a4a', d = shadeC(w); band(c, [[18, -44], [22, 0]], [6, 5], d); band(c, [[-20, -44], [-24, 0]], [6, 5], d); band(c, [[-22, -42], [-30, -104]], [7, 6], w); rr(c, -26, -50, 54, 9, 3, w); ln(c, -25, -70, -22, -70, 4, w); band(c, [[26, -44], [30, 0]], [6, 5], w); band(c, [[-16, -44], [-18, 0]], [6, 5], w); });
-  c.restore();
 }
 function tulip(c, x, y, h, k = 1, lean = 0) { // upright and yellow, as he has made them this morning
   const tx = x + lean * h * 0.2, ty = y - h;
@@ -130,46 +120,45 @@ function drawDealWindow(c, t) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   c.fillStyle = lin(c, 0, y, 0, y + h, null, '#f0cf8d', '#fbe9bf'); c.fillRect(x, y, w, h);
   [['#c98457', 46, 130], ['#b46d4c', 170, 160], ['#d09a62', 300, 120], ['#b97a52', 410, 150]].forEach(([q, a, b]) => { rr(c, a, y + h - b - 40, 118, b + 40, 2, q); pg(c, [[a - 6, y + h - b - 38], [a + 59, y + h - b - 78], [a + 124, y + h - b - 38]], '#8f5140'); rr(c, a + 20, y + h - b - 14, 22, 30, 2, '#ffe3a0'); rr(c, a + 70, y + h - b - 14, 22, 30, 2, '#ffe3a0'); });
-  warmLight(c, 260, 130, 280, 0.3, '255,205,120');
+  lonely(c, tune.dealGrey); // the street outside is as grey as his own; only the two men keep a little colour
   const s = 330 / 170, yy = 474, ax = lerp(128, 160, near) - gone * 190, bx = lerp(392, 362, near) - gone * 190, hy = yy - 98 * s + sh, hx = (ax + bx) / 2;
   const man = (px, f, col, i) => person(c, { x: px, y: yy + Math.sin(t * 1.7 + i) * 2, h: 330, f: gone > 0 ? -1 : f, ph: t * 5 + i, moving: gone > 0 && gone < 1, hat: 'top', face: true, moustache: true, col, stoop: 0.02 * Math.sin(t * 2.2 + i * 2) });
-  const A = { coat: '#3f5f87', legs: '#2c3b52', skin: '#f0bd98', hair: '#5a3a26', hat: '#26324a', shirt: '#fff6e2' }, B = { coat: '#8c3f3a', legs: '#4a2a28', skin: '#efb58e', hair: '#7a6a5a', hat: '#4a2422', shirt: '#fff6e2' };
+  const pale = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, greyOf(v, tune.dealPale)])); // colour, but washed out
+  const A = pale({ coat: '#3f5f87', legs: '#2c3b52', skin: '#f0bd98', hair: '#5a3a26', hat: '#26324a', shirt: '#fff6e2' }), B = pale({ coat: '#8c3f3a', legs: '#4a2a28', skin: '#efb58e', hair: '#7a6a5a', hat: '#4a2422', shirt: '#fff6e2' });
   man(ax, 1, A, 0); man(bx, -1, B, 1.6);
   inked(() => { if (grip > 0.02) { const reach = (sx, f, col) => band(c, [[sx + f * 4, yy - 132 * s], [sx + f * 30, yy - 104 * s], [lerp(sx + f * 40, hx, grip), lerp(yy - 84 * s, hy, grip)]], [26, 22, 17], col); reach(ax, 1, A.coat); reach(bx, -1, B.coat); fe(c, hx - 5, hy, 11, 9, A.skin); fe(c, hx + 6, hy + 2, 11, 9, B.skin); } });
   [[ax, 1, 0], [bx, -1, 2]].forEach(([px, f0, i]) => { const f = gone > 0 ? -1 : f0, mx = px + f * 38, my = yy - 152 * s; ln(c, mx, my, mx + f * 20, my + 3, 6, '#6b4327'); fe(c, mx + f * 21, my + 3, 3.4, 3.4, '#ff8a3c'); for (let q = 0; q < 5; q++) { const a = (t * 0.35 + q * 0.2 + i * 0.1) % 1; fe(c, mx + f * 22 + Math.sin(a * 6 + q) * 8, my - a * 80, 5 + a * 14, 4 + a * 10, `rgba(255,250,236,${0.4 * (1 - a)})`); } }); // cigars
   c.restore();
   c.strokeStyle = '#3a3b46'; c.lineWidth = 8; c.lineCap = 'butt'; [1, 2].forEach(i => { c.beginPath(); c.moveTo(x + w * i / 3, y); c.lineTo(x + w * i / 3, y + h); c.stroke(); }); c.beginPath(); c.moveTo(x, y + h * 0.3); c.lineTo(x + w, y + h * 0.3); c.stroke();
   rr(c, x - 22, y + h + 8, w + 44, 14, 3, '#555869');
-  c.save(); c.globalCompositeOperation = 'lighter'; pg(c, [[x + 30, 452], [x + w - 10, 452], [x + w - 90, 500], [x - 40, 500]], 'rgba(255,200,120,0.12)'); c.restore(); // their afternoon stops at the edge of his bench
+  c.save(); c.globalCompositeOperation = 'lighter'; pg(c, [[x + 30, 452], [x + w - 10, 452], [x + w - 90, 500], [x - 40, 500]], 'rgba(220,214,200,0.08)'); c.restore(); // their afternoon stops at the edge of his bench
 }
 
 Object.assign(DAY_DRAW, {
   chair(c, t) {
-    const S = sub('chair'), look = S.m !== 'drag', GY = 560, z = look ? lerp(1.22, 1.8, ease(S.z)) : 1.12;
-    c.save(); camApply(c, 640, look ? lerp(380, 330, ease(S.z)) : 380, z, W);
+    const S = sub('chair'), GY = 560, z = lerp(1.22, 1.8, ease(S.z)), d3 = isDay3(), sink = ease(S.sink || 0), jx = d3 ? tune.chairJohnX : 0;
+    const WX = 488, WY = 168, WW = 304, WH = 262, ix = WX + 14, iy = WY + 14, iw = WW - 28, ih = WH - 28; // a cottage window, sized to the man in front of it
+    c.save(); camApply(c, 640 + jx * 0.25, lerp(380, 320, ease(S.z)), z, W);
     // the front of his house, the living room's window, and behind the pane her chair
     c.fillStyle = '#6f4a45'; c.fillRect(-20, -20, W + 40, GY + 20); for (let y = 4; y < GY; y += 20) { ln(c, -20, y, W + 20, y, 1.2, 'rgba(30,20,20,0.3)'); for (let x = (y / 20 % 2) * 24; x < W; x += 48) ln(c, x, y, x, y + 20, 1, 'rgba(30,20,20,0.16)'); }
-    rr(c, 400, 92, 480, 376, 4, '#c9c4bb'); c.save(); c.beginPath(); c.rect(420, 112, 440, 336); c.clip();
-    c.fillStyle = lin(c, 0, 112, 0, 448, null, '#2c2a31', '#3d3634'); c.fillRect(420, 112, 440, 336); rr(c, 700, 150, 90, 110, 3, '#4a413c'); rr(c, 420, 420, 440, 40, 0, '#2d2421');
-    armchair(c, 640, 452, 1.08);
-    [[420, 1], [860, -1]].forEach(([x, d]) => pg(c, [[x, 106], [x + d * 118, 106], [x + d * 92, 280], [x + d * 70, 452], [x, 452]], '#6a6270', { round: 4 })); // curtains, never quite drawn here
-    fe(c, 640, 300, 210, 120, 'rgba(190,196,206,0.07)'); c.restore();
-    c.fillStyle = 'rgba(205,214,228,0.13)'; c.beginPath(); c.moveTo(470, 112); c.lineTo(580, 112); c.lineTo(450, 448); c.lineTo(420, 448); c.lineTo(420, 240); c.fill(); // the pane's reflection
-    ln(c, 640, 112, 640, 448, 7, '#c9c4bb'); ln(c, 420, 214, 860, 214, 7, '#c9c4bb'); rr(c, 388, 466, 504, 16, 3, '#b5b0a8'); fe(c, 640, 466, 250, 7, '#e6eaf0');
+    rr(c, WX, WY, WW, WH, 4, '#c9c4bb'); c.save(); c.beginPath(); c.rect(ix, iy, iw, ih); c.clip();
+    c.fillStyle = lin(c, 0, iy, 0, iy + ih, null, '#2c2a31', '#3d3634'); c.fillRect(ix, iy, iw, ih); rr(c, ix + iw * 0.64, iy + 22, 54, 66, 3, '#4a413c'); rr(c, ix, iy + ih - 20, iw, 30, 0, '#2d2421');
+    armchair(c, 640, iy + ih + 2, 0.72);
+    [[ix, 1], [ix + iw, -1]].forEach(([x, d]) => pg(c, [[x, iy - 4], [x + d * 70, iy - 4], [x + d * 54, iy + ih * 0.5], [x + d * 40, iy + ih], [x, iy + ih]], '#6a6270', { round: 4 })); // curtains, never quite drawn here
+    fe(c, 640, iy + ih * 0.5, 130, 80, 'rgba(190,196,206,0.07)'); c.restore();
+    c.fillStyle = 'rgba(205,214,228,0.13)'; c.beginPath(); c.moveTo(ix + 30, iy); c.lineTo(ix + 96, iy); c.lineTo(ix + 18, iy + ih); c.lineTo(ix, iy + ih); c.lineTo(ix, iy + ih * 0.4); c.fill(); // the pane's reflection
+    ln(c, 640, iy, 640, iy + ih, 6, '#c9c4bb'); ln(c, ix, iy + ih * 0.3, ix + iw, iy + ih * 0.3, 6, '#c9c4bb'); rr(c, WX - 14, WY + WH - 2, WW + 28, 14, 3, '#b5b0a8'); fe(c, 640, WY + WH - 2, WW * 0.5, 6, '#e6eaf0');
     rr(c, 1010, 150, 150, 410, 4, '#3d2c27'); rr(c, 1030, 172, 110, 150, 3, '#4a362f'); rr(c, 1030, 346, 110, 180, 3, '#4a362f'); fe(c, 1138, 356, 6, 6, '#b08a3a');
     pg(c, [[-20, GY - 4], [W + 20, GY - 4], [W + 20, H + 20], [-20, H + 20]], '#c6cbd3'); for (let i = 0; i < 9; i++) fe(c, i * 160 + 30, GY + 40 + (i % 3) * 40, 120, 11, 'rgba(165,174,188,0.5)');
-    if (!look) { const cx = lerp(250, 560, S.k); for (let i = 0; i < 2; i++) ln(c, 210 + i * 46, 668, cx - 22 + i * 46, 668, 4, '#a3abb9'); } // the track of the chair in the snow
+    if (sink > 0) pg(c, [[190, 596], [1010, 596], [1060, 690], [140, 690]], `rgba(120,96,84,${sink})`, { round: 18 }); // the bare bed under the tulips, as it was before them
     lonely(c, tune.lonelyChair);
-    for (let i = 0; i < 16; i++) { const x = 30 + i * 82; if (x > 985 && x < 1180) continue; tulip(c, x, GY + 26 + (i % 2) * 8, 74 + (i % 3) * 12, 1, Math.sin(state.t * 0.7 + i) * 0.12); } // the only colour, and it is for her
-    if (!look) {
-      const x = lerp(250, 560, S.k), mv = S.v > 0.5;
-      woodChair(c, x, 672, 1.35, mv ? -0.13 : 0); person(c, { x: x + 66, y: 676, h: 262, f: 1, ph: S.k * 22, moving: mv, col: johnCol(0.85), face: true, moustache: true, stoop: tune.johnStoop }); inked(() => { band(c, [[x + 62, 466], [x + 20, 510], [x - 36, 540]], [20, 18, 13], johnCol(0.85).coat); fe(c, x - 38, 541, 8, 7, '#c9b6ab'); });
-      if (S.k < 0.02) invite(c, x, 590, 120);
-    } else { // from behind, as the boy sat at the other window
-      const b = S.bow * 22, y = 560 + b * 0.5, hd = 478 + b, coat = '#6a6f7c';
-      inked(() => { pg(c, [[532, 780], [548, y - 4], [600, y - 30], [680, y - 30], [732, y - 4], [748, 780]], coat, { round: 22 }); ln(c, 640, y, 640, 780, 1.6, 'rgba(40,44,54,0.5)'); rr(c, 618, hd + 34, 44, 34, 10, '#b3a6a2'); fe(c, 584, hd + 8, 9, 14, '#b3a6a2'); fe(c, 696, hd + 8, 9, 14, '#b3a6a2'); fe(c, 640, hd, 56, 60, '#b7bac2'); for (let i = -2; i <= 2; i++) ln(c, 640 + i * 15, hd - 40 + Math.abs(i) * 8, 640 + i * 19, hd + 44 - Math.abs(i) * 8, 1.3, 'rgba(110,114,126,0.5)'); });
-      inked(() => { const w = '#7a756f'; rr(c, 540, y + 34, 200, 18, 4, w); [556, 600, 644, 688, 712].forEach(q => rr(c, q, y + 50, 12, 180, 3, w)); });
-      if (S.m === 'look' && S.look < 0.05 && !held()) invite(c, 640, 330, 170, '235,240,250');
+    for (let i = 0; i < 16; i++) { const x = 30 + i * 82; if (x > 985 && x < 1180) continue; if (sink < 1) tulip(c, x, GY + 26 + (i % 2) * 8, (74 + (i % 3) * 12) * (1 - sink), 1, Math.sin(state.t * 0.7 + i) * 0.12); } // the only colour, and it is for her
+    if ((S.johnA ?? 1) > 0) { // from behind, standing still at the window, as the boy stood at the other one; on Day 3 off to the right
+      c.save(); c.globalAlpha = S.johnA ?? 1; c.translate(jx, 0);
+      const b = S.bow * 22, y = 548 + b * 0.5, hd = 466 + b, coat = '#6a6f7c';
+      inked(() => { pg(c, [[524, 800], [540, y - 4], [600, y - 30], [680, y - 30], [740, y - 4], [756, 800]], coat, { round: 22 }); ln(c, 640, y, 640, 800, 1.6, 'rgba(40,44,54,0.5)'); rr(c, 618, hd + 34, 44, 34, 10, '#b3a6a2'); fe(c, 584, hd + 8, 9, 14, '#b3a6a2'); fe(c, 696, hd + 8, 9, 14, '#b3a6a2'); fe(c, 640, hd, 56, 60, '#b7bac2'); for (let i = -2; i <= 2; i++) ln(c, 640 + i * 15, hd - 40 + Math.abs(i) * 8, 640 + i * 19, hd + 44 - Math.abs(i) * 8, 1.3, 'rgba(110,114,126,0.5)'); });
+      c.restore();
+      if (S.m === 'look' && S.look < 0.05 && !held()) invite(c, 640, iy + ih * 0.5, 150, '235,240,250');
     }
     c.restore(); coolGrade(c, 0.3); snowfall(c, 50, 30, 0.6); softVignette(c, 0.4 + 0.15 * S.z);
   },
@@ -187,13 +176,14 @@ Object.assign(DAY_DRAW, {
     [[742, 200], [1010, 200], [1150, 200]].forEach(([x, y], i) => { rr(c, x, y, 108, 180, 4, '#f5b055'); for (let q = 0; q < 2; q++) { const sx = x + 28 + q * 48 + Math.sin(T * 1.8 + i * 2 + q) * 5, sy = y + 180; c.fillStyle = '#b86a34'; c.beginPath(); c.arc(sx, sy - 72, 17, 0, 7); c.fill(); c.fillRect(sx - 22, sy - 56, 44, 56); } c.strokeStyle = '#5a3320'; c.lineWidth = 6; c.strokeRect(x, y, 108, 180); ln(c, x + 54, y, x + 54, y + 180, 5, '#5a3320'); ln(c, x, y + 66, x + 108, y + 66, 5, '#5a3320'); });
     rr(c, 868, 236, 116, GY - 236, 4, '#f7b263'); rr(c, 984, 236, 30, GY - 236, 2, '#4a2a1a'); ln(c, 868, 236, 868, GY, 8, '#5a3320'); ln(c, 984, 236, 984, GY, 8, '#5a3320'); ln(c, 864, 236, 988, 236, 8, '#5a3320');
     ln(c, 712, 168, 650, 168, 6, '#3a2418'); const sw = Math.sin(T * 1.3) * 0.05; c.save(); c.translate(672, 170); c.rotate(sw); ln(c, -14, 0, -14, 16, 2, '#3a2418'); ln(c, 14, 0, 14, 16, 2, '#3a2418'); rr(c, -34, 16, 68, 56, 6, '#a5652f'); rr(c, -13, 30, 22, 28, 3, '#f0c463'); rr(c, -14, 25, 24, 9, 4, '#fff3d6'); c.restore();
-    warmLight(c, 925, 420, 420, 0.26, '255,150,70'); warmLight(c, 1100, 290, 260, 0.14, '255,150,70');
-    c.save(); c.globalCompositeOperation = 'lighter'; pg(c, [[868, GY - 2], [984, GY - 2], [1070, H + 20], [720, H + 20]], 'rgba(255,190,100,0.35)'); c.restore();
+    lonely(c, tune.tavernDull); // the tavern is warm, but a tired, dull warm
+    warmLight(c, 925, 420, 420, 0.26 * tune.tavernGlow, '255,150,70'); warmLight(c, 1100, 290, 260, 0.14 * tune.tavernGlow, '255,150,70');
+    c.save(); c.globalCompositeOperation = 'lighter'; pg(c, [[868, GY - 2], [984, GY - 2], [1070, H + 20], [720, H + 20]], `rgba(255,190,100,${0.35 * tune.tavernGlow})`); c.restore();
     // the friend he was talking to, and Paul
     person(c, { x: 1100, y: 652, h: 258, f: -1, ph: 0, face: true, moustache: true, hat: 'bowler', t: T, stoop: 0.03 * Math.sin(T * 2), col: { coat: '#a0522e', legs: '#4f3626', skin: '#eab48c', hair: '#3f291c', hat: '#4a2c1a' } });
     const held2 = S.m === 'held', off = S.m === 'off', run = S.m === 'run', jy = 664;
     const sway = S.m === 'out' ? Math.sin(S.mt * 3.3) * 0.13 : run ? -0.24 : held2 ? lerp(-0.2, -0.1, S.warm) - S.push * 0.12 + (S.push > 0.05 ? Math.sin(T * 30) * 0.012 : 0) : -0.08 + Math.sin(S.mt * 2.6) * 0.09;
-    const jc = johnCol(lerp(0.95, 0.1, S.warm)), px = S.px + (off ? 0 : S.push * 14);
+    const jc = johnCol(tune.johnGrey), px = S.px + (off ? 0 : S.push * 14);
     if (held2 || off) warmLight(c, 640, 480, 300, 0.34 * S.warm);
     person(c, { x: px, y: 660, h: 246, f: S.m === 'out' && S.mt < tune.staggerTime - 0.5 ? 1 : -1, ph: run ? T * 13 : 0, moving: run, face: true, hat: 'cap', col: PAUL_COL, t: T, stoop: run ? 0.2 : held2 ? 0.14 : 0.06 });
     const jm = S.m === 'out' || (off && S.mt > 0.9);
@@ -210,7 +200,9 @@ Object.assign(DAY_DRAW, {
   },
   wedding(c, t) { // a plain church, the two of them and the priest; nobody in the pews
     const S = sub('wedding'), u = S.u, live = 1 - near01(u, 0.8, 1), GY = 590, sway = Math.sin(S.ang * 1.1) * 7 * live, close = near01(u, 0.1, 0.6);
-    c.save(); camApply(c, 640, lerp(372, 420, close), lerp(1.04, 1.42, close), W);
+    const gap0 = lerp(112, 84, near01(u, 0.2, 0.65)), BX = 640 - gap0 + sway - 40, BY = 660 - 74 * 320 / 170; // the box, in his other hand
+    const ik = ease(near01(S.mt, 0.2, 0.2 + tune.weddingIntro)); // it opens close on the box, the same box as a moment ago, then draws back
+    c.save(); camApply(c, lerp(BX, 640, ik), lerp(BY - 10, lerp(372, 420, close), ik), lerp(tune.weddingIntroZoom, lerp(1.04, 1.42, close), ik), W);
     c.fillStyle = lin(c, 0, 0, 0, GY, null, '#f4d9a2', '#fdeec8'); c.fillRect(-20, -20, W + 40, H + 40);
     const arch = (x, y, w, h, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath(); c.fill(); };
     [[130, 100, 130, 330], [330, 80, 130, 350], [820, 80, 130, 350], [1020, 100, 130, 330]].forEach(([x, y, w, h]) => { arch(x - 10, y - 10, w + 20, h + 16, '#e2bf85'); arch(x, y, w, h, lin(c, 0, y, 0, y + h, null, '#cfe8ee', '#fff7dc')); ln(c, x + w / 2, y, x + w / 2, y + h, 5, '#e2bf85'); for (let q = 1; q < 4; q++) ln(c, x, y + h * q / 4 + 20, x + w, y + h * q / 4 + 20, 4, '#e2bf85'); });
@@ -226,6 +218,8 @@ Object.assign(DAY_DRAW, {
     // the two of them
     const gap = lerp(112, 84, near01(u, 0.2, 0.65)), y = 660, s = 320 / 170, gx = 640 - gap + sway, bx = 640 + gap + sway, hy = y - 100 * s;
     person(c, { x: gx, y, h: 320, f: 1, ph: 0, face: true, smile: true, young: true, col: GROOM_COL, stoop: 0.04 + near01(u, 0.45, 0.7) * 0.06 });
+    inked(() => band(c, [[gx - 8, y - 134 * s], [gx - 30, y - 100 * s], [BX + 6, BY + 18]], [24, 21, 16], GROOM_COL.coat)); // his other hand holds the music box
+    musicBox(c, BX, BY, 0.34, S.ang * 6, 1 - near01(u, 0.85, 1) * 0.6); fe(c, BX + 6, BY + 20, 11, 9, GROOM_COL.skin);
     c.save(); c.globalAlpha = 0.85; pg(c, [[bx - 14, y - 178 * s], [bx + 22, y - 176 * s], [bx + 48, y - 120 * s], [bx + 66, y - 8 * s], [bx + 18, y - 12 * s], [bx + 10, y - 130 * s]], '#fffdf6', { round: 16 }); c.restore();
     person(c, { x: bx, y, h: 300, f: -1, ph: 0, skirt: true, face: true, smile: true, lady: true, col: BRIDE_COL, stoop: near01(u, 0.45, 0.7) * 0.05 });
     for (let i = 0; i < 5; i++) fe(c, bx - 4 + i * 8 - (i === 4 ? 2 : 0), y - 300 + Math.abs(i - 1.5) * 3 - 6, 5, 4, '#fff6dc'); // a small wreath
@@ -249,5 +243,9 @@ function drawBoxInHands(c, S, L) {
   musicBox(c, x, y + tr, s, ang, open);
   const hx = x + 282, hy = y + 34 + Math.sin(ang) * 14; hand(c, still ? hx + 10 : hx, (still ? y + 90 : hy) + (1 - L) * 300, 1.3, Math.PI + (still ? 0.35 : 0.12 + Math.sin(ang) * 0.2), HAND, SLEEVE, { cuff: CUFF, curl: 0.7, flip: true });
   if (S.m === 'wind' && S.wind < 0.04 && L > 0.95) invite(c, x + 228, y, 130);
-  if (S.m === 'play') warmLight(c, x, y - 120, 260 + 900 * near01(S.mt, 0.2, 1.4), 0.95 * near01(S.mt, 0.1, 1.2), '255,214,140');
+  if (S.m === 'play') { // a little light while the tune plays, then it floods everything
+    const b = near01(S.mt, tune.boxLead, tune.boxLead + tune.boxBloom);
+    warmLight(c, x, y - 120, 260 + 900 * b, 0.35 * near01(S.mt, 0.1, 1.2) + 0.6 * b, '255,214,140');
+    if (b > 0) { c.fillStyle = `rgba(255,240,205,${0.85 * b * b})`; c.fillRect(-40, -40, W + 80, H + 80); }
+  }
 }

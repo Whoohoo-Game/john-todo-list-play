@@ -39,11 +39,15 @@ Object.assign(DAY1, {
     if (S.m === 'dark') { if (D.t > 0.8) S.eye = clamp(S.eye + (held() ? dt / tune.wakeTime : -dt * 0.12), 0, 1); if (S.eye >= 1) { mode(S, 'awake'); sfx('bell'); } }
     else if (S.mt > tune.wardLook) startTrans('spoon', 'fade');
   },
-  // D3.7b: the spoon, moved aside. However hard the player drags, his hand goes gently.
+  // D3.7b: the spoon. He lifts his hand, palm out: no more. However hard the player drags, it rises gently.
   spoon(dt, D) {
     const S = sub('spoon'); S.mt += dt;
     if (S.m === 'offer') { if (S.mt > 2.2) mode(S, 'aside'); }
-    else if (S.m === 'aside') { S.k = Math.min(1, S.k + Math.min(dragged(dt), tune.gentle * dt) / tune.spoonDrag); if (S.k >= 1) { mode(S, 'down'); sfx('glass'); } }
+    else if (S.m === 'aside') {
+      let up = 0; for (const [, b, , y] of ptr.segs) up += Math.max(0, b - y); // only the upward part of a drag lifts it
+      if (down.has('Space') || down.has('ArrowUp')) up += tune.keyDrag * dt;
+      S.k = Math.min(1, S.k + Math.min(up, tune.gentle * dt) / tune.spoonDrag); if (S.k >= 1) { mode(S, 'down'); sfx('glass'); }
+    }
     else { S.down = near01(S.mt, 0.3, 1.8); if (S.mt > 3) startTrans('corridor', 'slide'); }
   },
   // D3.7c: hold to walk, as on Day 1. This time nobody has to pull the view up.
@@ -115,11 +119,14 @@ Object.assign(DAY_DRAW, {
     person(c, { x: 420, y: 632, h: 300, f: 1, ph: 0, noArm: true, face: true, moustache: true, col: GOWN_COL, stoop: 0.1 }); // sitting up
     inked(() => { pg(c, [[392, 474], [500, 452], [640, 470], [664, 512], [664, 580], [392, 580]], '#97a1ae', { round: 18 }); pg(c, [[388, 470], [470, 452], [486, 470], [402, 492]], '#e9ecf0', { round: 8 }); });
     const nx = lerp(830, 700, come), low = dn * 0.9; nurse(c, nx, 640, 296, -1, low);
-    const sx = lerp(498, 560, k) + (1 - come) * 130, sy = lerp(336, 424, k) + dn * 40 + (1 - come) * 40; // the spoon, and her hand that holds it
+    const sx = 520 + (1 - come) * 130 + dn * 60, sy = 340 + dn * 70 + (1 - come) * 40; // the spoon, and her hand that holds it
     inked(() => { band(c, [[nx + 2, 404], [nx - 30, 440], [sx + 46, sy + 6]], [26, 22, 15], NURSE_COL.coat); fe(c, sx + 42, sy + 5, 10, 8, NURSE_COL.skin); });
-    ln(c, sx + 40, sy + 3, sx + 8, sy + 1, 3, '#b9bec6'); fe(c, sx, sy, 11, 5, '#c9ced6'); if (S.k < 0.8) fe(c, sx, sy - 1, 8, 3, '#6b4630');
-    inked(() => { const up = S.m === 'offer' ? 0 : near01(S.mt + (S.m === 'down' ? 9 : 0), 0, 0.8) * (1 - dn), hx = lerp(500, sx + 22, up), hy = lerp(478, sy + 14, up); band(c, [[428, 398], [452, 456], [hx, hy]], [26, 22, 16], GOWN_COL.coat); fe(c, hx + 5, hy, 10, 8, GOWN_COL.skin); });
-    lonely(c, tune.lonelyWard * 0.8); if (S.m === 'aside' && S.k < 0.06) invite(c, sx + 20, sy + 4, 100, '230,236,250');
+    ln(c, sx + 40, sy + 3, sx + 8, sy + 1, 3, '#b9bec6'); fe(c, sx, sy, 11, 5, '#c9ced6'); fe(c, sx, sy - 1, 8, 3, '#6b4630');
+    // his hand, from his lap up between him and the spoon, palm out: no
+    const up = ease(k) * (1 - dn * 0.85), wx = lerp(500, 548, up), wy = lerp(478, 414, up), ex = lerp(452, 486, up), ey = lerp(456, 462, up);
+    inked(() => band(c, [[428, 398], [ex, ey], [wx, wy]], [26, 22, 16], GOWN_COL.coat));
+    if (up > 0.15) hand(c, wx + 2, wy - 4, 0.55, -Math.PI / 2 + 0.3 - 0.2 * (1 - up), GOWN_COL.skin, null, { curl: 0.05 }); else inked(() => fe(c, wx + 5, wy, 10, 8, GOWN_COL.skin));
+    lonely(c, tune.lonelyWard * 0.8); if (S.m === 'aside' && S.k < 0.06) invite(c, wx, wy, 100, '230,236,250');
     c.restore(); softVignette(c, 0.4);
   },
   corridor(c, t) {
@@ -142,7 +149,7 @@ Object.assign(DAY_DRAW, {
     if (!S.way) invite(c, 642, 440, 190, '220,228,245'); warmLight(c, 640, -420, 420, 0.5 * up, '255,244,220'); c.restore();
     coolGrade(c, 0.25); softVignette(c, lerp(0.55, 0.25, up)); const wh = near01(k, 0.86, 1) * 0.45; if (wh > 0) { c.fillStyle = `rgba(248,250,255,${wh})`; c.fillRect(0, 0, W, H); }
   },
-  office(c, t) { // two people grieve for him in a cold room; the colour is all on John
+  office(c, t) { // two people grieve for him in a cold room; John is as grey as they are
     const S = sub('office'), T = state.t, GY = 610, br = Math.sin(T * 1.5) * 1.5, in1 = near01(t, 0.5, tune.officeLook);
     c.save(); camApply(c, 650, 380, lerp(1.08, 1.26, in1), W); wardWall(c, GY, '#a9a79f'); tallWindow(c, 640, 50, 210, 310);
     rr(c, 960, 110, 220, 330, 3, '#6d5b49'); for (let r = 0; r < 4; r++) { rr(c, 972, 124 + r * 80, 196, 66, 2, '#4d4034'); for (let i = 0; i < 11; i++) { const h = 38 + hash(i, r + 60) * 20; rr(c, 978 + i * 17, 188 + r * 80 - h, 13, h, 1, ['#7d4a42', '#4f6470', '#8a7448', '#5c6350'][(i + r) % 4]); } }
@@ -151,8 +158,8 @@ Object.assign(DAY_DRAW, {
     person(c, { x: 902, y: 694 + br, h: 300, f: -1, ph: 0, noArm: true, face: true, moustache: true, col: DOCTOR_COL, stoop: 0.2 }); ln(c, 850, 452 + br, 866, 450 + br, 2, '#c9a24c');
     inked(() => { rr(c, 660, 500, 400, 22, 3, '#7d5a3c'); rr(c, 676, 520, 368, 130, 2, '#6a4b32'); }); rr(c, 700, 540, 100, 90, 2, '#5d412b'); rr(c, 920, 540, 100, 90, 2, '#5d412b'); rr(c, 980, 476, 26, 24, 3, '#2c3040'); ln(c, 993, 480, 1012, 436, 3, '#e6e2d6');
     const px = lerp(850, 704, S.slide); inked(() => { pg(c, [[px - 34, 498], [px - 26, 491], [px + 34, 491], [px + 30, 498]], '#fbf8ee', { round: 1 }); band(c, [[900, 490 + br], [870, 520], [px + 36, 490]], [28, 24, 17], DOCTOR_COL.coat); fe(c, px + 32, 489, 11, 8, DOCTOR_COL.skin); });
-    lonely(c, tune.lonelyOffice);
-    warmLight(c, 440, 440, 300, tune.reliefWarm * (0.5 + 0.5 * in1), '255,205,140'); person(c, { x: 440, y: 650, h: 272, f: 1, ph: 0, face: true, moustache: true, col: johnCol(0), stoop: lerp(tune.johnStoop, 0.04, in1) }); // he stands straighter than he has in three days
+    person(c, { x: 440, y: 650, h: 272, f: 1, ph: 0, face: true, moustache: true, col: johnCol(tune.johnGrey), stoop: lerp(tune.johnStoop, 0.04, in1) }); // he stands straighter than he has in three days
+    lonely(c, tune.lonelyOffice); // the cold is on all of them, John too
     c.restore(); softVignette(c, 0.4);
   },
   refusal(c, t) {
@@ -164,7 +171,6 @@ Object.assign(DAY_DRAW, {
     c.strokeStyle = '#1c2340'; c.lineCap = 'round'; c.lineJoin = 'round'; let tip = L[0]; // the ink, as smooth as anything he ever made
     if (S.p > 0) { c.beginPath(); c.moveTo(X0 + L[0][0] * sc, Y0 + L[0][1] * sc); for (let i = 1; i <= n; i++) c.lineTo(X0 + L[i][0] * sc, Y0 + L[i][1] * sc); tip = L[Math.floor(n)]; c.lineWidth = 4.2; c.stroke(); }
     const tx = X0 + tip[0] * sc + Math.sin(T * 41) * shake + out * 190, ty = Y0 + tip[1] * sc + Math.cos(T * 37) * shake - (S.m === 'take' ? 14 : 0) + out * 120;
-    warmLight(c, tx + 60, ty + 30, 420, tune.reliefWarm * (0.25 + 0.75 * S.p), '255,205,140');
     c.save(); c.translate((1 - at) * 260, (1 - at) * 260); inked(() => { pg(c, [[tx, ty], [tx + 12, ty - 2], [tx + 24, ty + 14], [tx + 12, ty + 16]], '#b9bec6', { round: 1 }); band(c, [[tx + 16, ty + 8], [tx + 150, ty - 96]], [12, 7], '#6b3b2c'); });
     hand(c, tx + 108, ty + 62, 1.35, Math.PI + 0.5, HAND, SLEEVE, { cuff: CUFF, curl: 0.75, flip: true }); c.restore();
     if (S.m === 'sign' && S.p < 0.02) invite(c, tx, ty, 120, '255,225,170'); softVignette(c, 0.35);
@@ -172,8 +178,11 @@ Object.assign(DAY_DRAW, {
   smile(c, t) { // the frame the chapter opened on, his face; what has changed is his mouth
     const S = sub('smile'), g = S.glad, x0 = 370, y0 = 90, out = near01(t, tune.smileTime - 2, tune.smileTime - 0.2);
     c.save(); c.translate(x0, y0); const z = tune.deskZoom + Math.min(0.2, t * 0.022); c.translate(270, 270); c.scale(z, z); c.translate(-270, -270);
-    c.fillStyle = lin(c, 0, 0, 0, 540, null, '#aeb0ac', '#8b8d8c'); c.fillRect(-40, -40, 620, 620); tallWindow(c, 330, 20, 150, 260); rr(c, 40, 60, 90, 130, 3, '#6d5b49'); rr(c, 50, 70, 70, 110, 2, '#dcd9cf'); lonely(c, tune.lonelyOffice);
-    warmLight(c, 270, 270, 330, tune.reliefWarm * (0.5 + 0.7 * g), '255,205,140'); johnFront(c, 270, 210 + Math.sin(state.t * 1.4) * 2, 560, t > tune.smileTime - 3.6 ? 1 : (state.t % 4.2) < 0.14 ? 1 : 0, g);
+    c.fillStyle = lin(c, 0, 0, 0, 540, null, '#aeb0ac', '#8b8d8c'); c.fillRect(-40, -40, 620, 620); tallWindow(c, 330, 20, 150, 260); rr(c, 40, 60, 90, 130, 3, '#6d5b49'); rr(c, 50, 70, 70, 110, 2, '#dcd9cf');
+    johnFront(c, 270, 210 + Math.sin(state.t * 1.4) * 2, 560, t > tune.smileTime - 3.6 ? 1 : (state.t % 4.2) < 0.14 ? 1 : 0, g);
+    // a glimmer, not happiness: a little colour comes back, out from his heart and over him; the room stays grey
+    const hr = tune.smileGlow * ease(g); lonely(c, tune.lonelyOffice, hr > 2 ? { hole: [300, 380, hr] } : {});
+    if (g > 0) warmLight(c, 300, 380, hr, tune.smileWarm * g, '255,205,140');
     c.restore(); softVignette(c, 0.3); if (out > 0) { c.fillStyle = `rgba(246,241,230,${out})`; c.fillRect(0, 0, W, H); }
   },
 });

@@ -80,6 +80,13 @@ function snowfall(c, n, speed, alpha) {
 }
 // Draw part of a scene on its own layer and blur it (depth of field, out-of-focus foregrounds).
 let LAYER = null;
+let OVER = null;
+function overDraw(c, draw, a) { // draw a whole scene off to one side, then lay it over this one at alpha a
+  const cv = c.canvas;
+  if (!OVER || OVER.width !== cv.width || OVER.height !== cv.height) { OVER = document.createElement('canvas'); OVER.width = cv.width; OVER.height = cv.height; }
+  const g = OVER.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(c.getTransform()); draw(g);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(OVER, 0, 0); c.restore();
+}
 function layer(c, draw, blur) {
   if (blur < 0.3) { draw(c); return; }
   const cv = c.canvas;
@@ -235,17 +242,18 @@ const JOHN_COL = { coat: '#6a5646', legs: '#3e3833', skin: '#e2b9a0', hair: '#cf
 function johnCol(grey) { return { coat: greyOf(JOHN_COL.coat, grey), legs: greyOf(JOHN_COL.legs, grey), skin: greyOf(JOHN_COL.skin, grey * 0.6), hair: JOHN_COL.hair, hat: '#333' }; }
 
 // John's head and shoulders, facing us. shut: 1 = eyes closed. bottom: where his body is cut off.
-function johnFront(c, cx, hy, bottom, shut, glad = 0) { // glad: 0..1, his mouth and brows easing into a smile
-  pg(c, [[cx - 120, bottom], [cx - 110, hy + 120], [cx - 60, hy + 86], [cx + 60, hy + 86], [cx + 110, hy + 120], [cx + 120, bottom]], '#5d4b3d'); // waistcoat and shoulders
+function johnFront(c, cx, hy, bottom, shut, glad = 0, pain = 0) { // glad: 0..1, his mouth and brows easing into a smile; pain: eyes screwed shut
+  pg(c, [[cx - 120, bottom], [cx - 110, hy + 120], [cx - 60, hy + 86], [cx + 60, hy + 86], [cx + 110, hy + 120], [cx + 120, bottom]], greyOf('#5d4b3d', tune.johnGrey)); // waistcoat and shoulders
   pg(c, [[cx - 26, hy + 86], [cx, hy + 142], [cx + 26, hy + 86]], '#e6ded0'); // shirt collar
   rr(c, cx + 44, hy + 142, 12, 16, 2, '#a8645a'); rr(c, cx + 44, hy + 156, 12, 10, 2, '#6d7f96'); rr(c, cx + 44, hy + 134, 12, 9, 2, '#2a2420'); // the embroidered tin soldier
   rr(c, cx - 18, hy + 52, 36, 40, 10, '#d8b39e'); // neck
   fe(c, cx, hy, 62, 72, '#e0bba5'); // head
   pg(c, [[cx - 64, hy + 10], [cx - 66, hy - 30], [cx - 40, hy - 68], [cx, hy - 76], [cx + 40, hy - 68], [cx + 66, hy - 30], [cx + 64, hy + 10], [cx + 56, hy - 24], [cx + 30, hy - 50], [cx - 30, hy - 50], [cx - 56, hy - 24]], '#cfc9c0'); // grey hair
   fe(c, cx - 64, hy + 6, 10, 16, '#d6ae98'); fe(c, cx + 64, hy + 6, 10, 16, '#d6ae98'); // ears
-  if (shut > 0.5) { ln(c, cx - 30, hy + 4, cx - 14, hy + 4, 3, '#4a3a32'); ln(c, cx + 14, hy + 4, cx + 30, hy + 4, 3, '#4a3a32'); }
+  if (pain > 0.5) { [-1, 1].forEach(d => { const x = cx + d * 22; c.strokeStyle = '#4a3a32'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - d * 9, hy - 2); c.lineTo(x + d * 6, hy + 4); c.lineTo(x - d * 9, hy + 9); c.stroke(); }); } // screwed shut
+  else if (shut > 0.5) { ln(c, cx - 30, hy + 4, cx - 14, hy + 4, 3, '#4a3a32'); ln(c, cx + 14, hy + 4, cx + 30, hy + 4, 3, '#4a3a32'); }
   else { fe(c, cx - 22, hy + 4, 5, 5.5, '#2a211c'); fe(c, cx + 22, hy + 4, 5, 5.5, '#2a211c'); }
-  const ez = glad * 5; ln(c, cx - 36, hy - 8 - ez, cx - 10, hy - 14 - ez, 5, '#9a948c'); ln(c, cx + 10, hy - 14 - ez, cx + 36, hy - 8 - ez, 5, '#9a948c'); // tired, heavy brows
+  const ez = glad * 5, pz = pain * 8; ln(c, cx - 36, hy - 8 - ez + pz * 0.6, cx - 10, hy - 14 - ez - pz * 0.5, 5, '#9a948c'); ln(c, cx + 10, hy - 14 - ez - pz * 0.5, cx + 36, hy - 8 - ez + pz * 0.6, 5, '#9a948c'); // tired, heavy brows; knotted up in pain
   ln(c, cx - 6, hy - 4, cx - 2, hy + 4, 2, '#b68b76'); // the crease between the brows
   pg(c, [[cx - 4, hy + 6], [cx + 6, hy + 26], [cx - 6, hy + 28]], '#c99d88'); // nose
   if (glad > 0.01) { c.strokeStyle = '#7d5747'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 16 - glad * 5, hy + 44 - glad * 5); c.quadraticCurveTo(cx, hy + 44 + glad * 11, cx + 16 + glad * 5, hy + 44 - glad * 5); c.stroke(); [-1, 1].forEach(d => ln(c, cx + d * 40, hy + 2, cx + d * 47, hy - 2 + 1, 1.6, `rgba(150,100,80,${0.6 * glad})`)); }
@@ -290,6 +298,18 @@ function streetInit() {
 }
 function startTrans(to, kind) { const D = state.day; D.trans = { to, kind, k: 0, dur: kind === 'fade' ? tune.fadeTime : kind === 'match' ? tune.matchTime : tune.slideTime }; }
 function music(name, ...a) { if (audio && !muted) SFX[name](audio, ...a); }
+// Which piece of music runs under the scene: the orphanage has its own, so do the memories of Mary;
+// the music box and the last smile are heard alone; everything else is John's present.
+const ORPHAN_SCENES = new Set(['yard', 'hands', 'window']), MARY_SCENES = new Set(['memory', 'bulbs']);
+function musicTrack() {
+  const D = state.day; if (!D || !D.sub) return 'present';
+  const m = name => D.sub[name] && D.sub[name].m;
+  if (ORPHAN_SCENES.has(D.scene) || (D.scene === 'walk' && (['shift', 'mother'].includes(m('walk')) || (m('walk') === 'walk' && D.sub.walk.way > tune.walkTime - tune.orphanLead)))) return 'orphan';
+  if (D.scene === 'memory') return m('memory') === 'glow' ? 'mary' : null; // with the horse, the music waits for its rocking
+  if (MARY_SCENES.has(D.scene) || (D.scene === 'cleared' && !['walk', 'walk2'].includes(m('cleared')))) return 'mary';
+  if (['wedding', 'clouds', 'smile'].includes(D.scene) || (D.scene === 'drawer' && m('drawer') === 'play')) return null; // the music box, the clouds' slowing waltz, and his last smile have their own
+  return 'present';
+}
 // The day's sound: ambience level, street murmur and music level, read by the main loop.
 function dayAmbience() {
   const D = state.day, G = D.garden, S = D.street;
@@ -317,7 +337,6 @@ function updateDay(dt) {
     if (D.t > 0.4) once('rooster', () => { sfx('rooster'); setTimeoutStep(1.7, () => sfx('bell')); setTimeoutStep(3.3, () => sfx('bell')); });
     if (D.t >= (isDay3() ? tune.dawnDay3 : tune.dawnTime)) startTrans('bed', 'fade');
   } else if (D.scene === 'bed') {
-    if (D.t > 0.6) once('themeBed', () => music('theme', tune.musicVol * 0.8)); // the theme, very soft, while he sleeps
     if (D.t >= eyesAt()) once('eyes', () => { events.push({ type: 'eyes' }); D.hush = state.t + tune.hushTime; if (audio) SFX.cutMusic(audio); }); // waking: a hard silence
     const pushAt = eyesAt() + tune.bedAfterEyes;
     D.bedPush = ease(clamp((D.t - pushAt) / tune.bedPushTime, 0, 1)); // he looks at her pillow; the camera goes to her tulip
@@ -367,12 +386,10 @@ function updateDay(dt) {
     // time passing: a close insert of the tower clock, its hands running through the morning
     if (S.clockT < 0 && S.x >= streetCenter() + streetSpeed() * tune.streetPhaseB * 0.3) { S.clockT = 0; sfx('bell'); }
     if (S.clockT >= 0 && S.clockT < tune.clockInsertTime) { S.clockT += dt; S.tockT += dt; if (S.tockT > 0.3) { S.tockT = 0; S.tick = !S.tick; music('tock', S.tick); } }
-    if (S.walking && w0(S) > 0.3) once('themeStreet', () => music('theme', tune.musicVol * 0.7));
     if (S.x >= end && S.stopT < 0) [0.3, 0.9, 1.4, 2.0, 2.5].forEach(t => setTimeoutStep(t, () => sfx('carve'))); // the knife is heard before the bench is seen
     if (S.x >= end) { if (S.stopT < 0) S.stopT = 0; S.stopT += dt; if (S.stopT >= tune.doorPause) startTrans('desk', 'slideUp'); }
   } else if (D.scene === 'desk') {
     D.deskT += dt;
-    if (D.deskT > 0.5) once('themeDesk', () => music('theme', tune.musicVol));
     if (D.deskT > tune.deskDay2Time || (D.deskT > tune.deskSettle && (ptr.tapped || pressed('Enter') || pressed('Space')))) startDay2Bench(); // D2.6, in day2.js
   }
 }
@@ -422,14 +439,6 @@ function drawDay(c) {
   if (!D.trans) {
     const r = frameFor(D.scene);
     drawFramed(c, D.scene, D.t, r);
-    const G = D.garden;
-    if (D.scene === 'garden' && G.mode === 'tend') { // an insert: a close panel on his hands and the flower
-      const k = G.mt / tune.tendTime, a = clamp(Math.min(k / 0.12, (1 - k) / 0.12), 0, 1);
-      const ir = { x: r.x + r.w - 410, y: r.y + 28 - (1 - a) * 16, w: 370, h: 250 };
-      G.camOverride = { x: G.x + 112, y: 528, z: tune.insertZoom };
-      c.save(); c.globalAlpha = a; drawFramed(c, 'garden', D.t, ir); c.restore();
-      G.camOverride = null;
-    }
     if (DAY1_INSERT[D.scene]) DAY1_INSERT[D.scene](c, D, r);
     const S = D.street;
     if (D.scene === 'street' && S && S.clockT >= 0 && S.clockT < tune.clockInsertTime) { // an insert: the tower clock
@@ -453,10 +462,11 @@ function drawDay(c) {
     return;
   }
   // turning to the next panel: the old frame leaves, a beat of empty page, the new one arrives
-  const up = kind === 'slideUp', dist = up ? H : W;
+  // slideUp: the view tilts up, the next panel comes down from above; rise: the old panel goes up and the next comes up from below
+  const up = kind === 'slideUp', rise = kind === 'rise', v = up ? 1 : rise ? -1 : 0, dist = v ? H : W;
   const kOut = ease(clamp(raw / 0.6, 0, 1)), kIn = ease(clamp((raw - 0.4) / 0.6, 0, 1));
-  if (kOut < 1) drawFramed(c, D.scene, D.t, from, up ? 0 : -dist * kOut, up ? dist * kOut : 0);
-  if (kIn > 0) drawFramed(c, D.trans.to, 0, to, up ? 0 : dist * (1 - kIn), up ? -dist * (1 - kIn) : 0);
+  if (kOut < 1) drawFramed(c, D.scene, D.t, from, v ? 0 : -dist * kOut, v * dist * kOut);
+  if (kIn > 0) drawFramed(c, D.trans.to, 0, to, v ? 0 : dist * (1 - kIn), -v * dist * (1 - kIn));
 }
 
 const DAY_DRAW = {
@@ -524,7 +534,8 @@ const DAY_DRAW = {
     rr(c, 456, 140, 368, 506, 10, '#aeb6c2'); // sheet
     rr(c, 474, 156, 156, 78, 26, '#cdd3dc'); rr(c, 650, 156, 156, 78, 26, '#cdd3dc'); // pillows
     // her pillow: smooth, the small tulip embroidered in its corner
-    ln(c, 782, 222, 782, 210, 2, '#6f8a5c'); fe(c, 782, 205, 6, 7, '#e7c24a');
+    ln(c, 782, 226, 782, 206, 2, '#6f8a5c'); pg(c, [[782, 224], [772, 210], [774, 208], [782, 218]], '#7f9a66'); pg(c, [[782, 222], [792, 212], [790, 210], [782, 216]], '#7f9a66'); // stem and two leaves
+    pg(c, [[774, 206], [772, 193], [777, 197], [782, 189], [787, 197], [792, 193], [790, 206], [786, 210], [778, 210]], '#e7c24a'); ln(c, 782, 197, 782, 207, 1.2, 'rgba(176,130,30,0.8)'); // the cup of a tulip, three points, in yellow thread
     // the blanket: raised over John on the left, flat on the right
     rr(c, 456, 262, 368, 384, 12, '#5a6a80');
     rr(c, 456, 262, 368, 24, 8, '#c5ccd6'); // the turned-down sheet
@@ -542,7 +553,7 @@ const DAY_DRAW = {
     fe(c, fx, fy + 15, 3.4, 4, '#c99d88'); ln(c, fx - 6, fy + 27, fx + 6, fy + 27, 2, '#8d6656');
     band(c, [[600, 300], [540, 290], [486, 296]], [30, 26, 22], '#7d8aa0'); // his arm in a pyjama sleeve, over the blanket
     fe(c, 474, 298, 14, 11, '#d9b7a3', 0.2); // the hand, open, on the cold sheet
-    if (state.day.sleepHorse) { toyHorse(c, 566, 352, 0.75, 0, 0.6); band(c, [[640, 330], [590, 340], [530, 330]], [28, 26, 20], '#7d8aa0'); fe(c, 522, 328, 14, 11, '#d9b7a3', 0.2); } // the wooden horse, held
+    if (state.day.sleepHorse || state.day.n === 2) { toyHorse(c, 566, 352, 0.75, 0, 0.6); band(c, [[640, 330], [590, 340], [530, 330]], [28, 26, 20], '#7d8aa0'); fe(c, 522, 328, 14, 11, '#d9b7a3', 0.2); } // the wooden horse, held
     // pale cold light from the window, across the bed
     c.save(); c.globalCompositeOperation = 'lighter';
     c.fillStyle = 'rgba(150,175,210,0.13)'; pg(c, [[W, 40], [W, 260], [520, 720], [260, 720]], c.fillStyle);
@@ -553,7 +564,7 @@ const DAY_DRAW = {
   garden(c, t) {
     // close framing: John large, the bed of tulips filling the lower right
     const G = state.day.garden, warm = 0, GY = 650; // John's world stays grey: only the tulips take colour
-    const cam = G.camOverride || G.cam, open = G.mode === 'door' ? ease(G.mt / tune.doorTime) : 1;
+    const cam = G.cam, open = G.mode === 'door' ? ease(G.mt / tune.doorTime) : 1;
     const near = clamp((cam.z - 1) / (tune.gardenZoom - 1), 0, 1.6);
     layer(c, c => { // everything behind the tulips, softly out of focus when the camera is close
       c.save(); camApply(c, cam.x, cam.y, cam.z, W);
@@ -610,7 +621,7 @@ const DAY_DRAW = {
       person(c, { x: G.x, y: GY + 4, h: 330, f: 1, ph: G.x / 26, moving: G.mode === 'walk', bend: bend * 0.9, col: johnCol(tune.johnGrey), face: true, moustache: true, stoop: tune.johnStoop, t: state.t });
     }
     c.restore();
-    if (!G.camOverride) layer(c, c => gardenForeground(c, cam.x * cam.z), tune.fgBlur);
+    layer(c, c => gardenForeground(c, cam.x * cam.z), tune.fgBlur);
     coolGrade(c, 0.4);
     snowfall(c, 70, 38, 0.75);
     softVignette(c, 0.3);

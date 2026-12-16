@@ -15,14 +15,14 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<script src="config.js?v=1797700003"></script>
-<script src="art.js?v=1797700003"></script>
-<script src="sound.js?v=1797700003"></script>
-<script src="day.js?v=1797700003"></script>
-<script src="day1.js?v=1797700003"></script>
-<script src="day2.js?v=1797700003"></script>
-<script src="day3.js?v=1797700003"></script>
-<script src="hospital.js?v=1797700003"></script>
+<script src="config.js?v=1797445824"></script>
+<script src="art.js?v=1797445824"></script>
+<script src="sound.js?v=1797445824"></script>
+<script src="day.js?v=1797445824"></script>
+<script src="day1.js?v=1797445824"></script>
+<script src="day2.js?v=1797445824"></script>
+<script src="day3.js?v=1797445824"></script>
+<script src="hospital.js?v=1797445824"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -118,8 +118,8 @@ const TOYS = [
   { kind: 'horse', x: 1015, s: 0.95 }, { kind: 'ship', x: 1165, s: 0.85 },
 ];
 const KNIFE_REST = [BX + 175, BY - 70];
-const HAND_SPOT = [205, 660];          // where Paul's hand rests on John's shoulder
-const HAND_FROM = [-90, 450], HAND_GONE = [-140, 400];
+const COUGH_FIST = [470, 700];          // his left hand over his mouth, at the bottom of his own view          // his fist at his mouth, just past the back of his head
+const PAUL_SPOT = [668, 432], PAUL_FROM = [790, 470], PAUL_GONE = [880, 560]; // the wide shot: Paul's hand on John's shoulder
 
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -150,6 +150,7 @@ function reset() {
     knife: [...KNIFE_REST], side: 1, carving: false, keySide: 1, keyT: 0, keyK: 0,
     row: tune.startRow, place: null, arrive: 1,
     cough: null, coughed: {}, heavyDone: false, afterHeavy: -1, shake: [0, 0],
+    gouge: [], gouged: {}, blood: [], bloodHand: 0, // the knife slipping into the figure; what the cough leaves
     toyGlow: [0, 0, 0, 0], toyHover: -1, toyTickAt: [-9, -9, -9, -9], reach: null,
     paul: null, scrapeSpeed: 0, flash: 0,
   };
@@ -159,7 +160,6 @@ function cutFlash() { state.flash = 1; }
 
 function startCough(heavy) {
   state.cough = { t: 0, dur: heavy ? tune.heavyCoughTime : tune.coughTime, heavy };
-  state.knife[0] += 40; state.knife[1] += 30; // the stroke is knocked off
   sfx('cough', heavy); events.push({ type: 'cough', heavy });
 }
 
@@ -195,6 +195,14 @@ function carveStroke(tPtr, side, d, keyK) {
   }
 }
 
+// 0..1: how badly his knife hand shakes, rising over the stretch of carving before a cough.
+function trembleK() {
+  const s = state; if (s.phase !== 'carve' || s.day.n === 2 || s.cough) return 0;
+  const at = s.fig === 2 && !s.coughed[2] && tune.figures >= 2 ? tune.coughAt2 : s.fig === 3 && !s.coughed[3] && tune.figures >= 3 ? tune.coughAt3 : s.fig > tune.figures && !s.heavyDone && s.arrive >= 1 ? tune.heavyAt : -1;
+  if (at < 0) return 0;
+  return clamp((s.p - (at - tune.trembleLead)) / tune.trembleLead, 0, 1);
+}
+
 function canCarve() {
   const s = state;
   return s.phase === 'carve' && !s.place && s.arrive >= 1 && !s.cough && !s.reach && s.afterHeavy < 0;
@@ -225,6 +233,13 @@ function updateCarve(dt) {
     s.knife[0] = lerp(s.knife[0], KNIFE_REST[0], f); s.knife[1] = lerp(s.knife[1], KNIFE_REST[1], f);
   }
   if (s.day.n === 2) { updateBench2(dt); return; } // one figure, and the bargain outside
+  // before a cough his hand starts to shake, and the knife slips into the figure
+  const tr = trembleK();
+  if (tr >= tune.gougeAt && s.carving && !s.gouged[s.fig]) {
+    s.gouged[s.fig] = true; const k = clamp(Math.round((BY - s.knife[1]) / BH * (N - 1)), 4, N - 5);
+    s.gouge.push({ k, side: s.side, t: 0 }); sfx('scratch'); events.push({ type: 'gouge', n: s.fig });
+  }
+  for (const g of s.gouge) g.t += dt;
   // coughs
   if (!s.cough) {
     if (s.fig === 2 && !s.coughed[2] && s.p >= tune.coughAt2 && tune.figures >= 2) { s.coughed[2] = true; startCough(false); }
@@ -233,7 +248,7 @@ function updateCarve(dt) {
   }
   // a figure finishes: it always comes out the same, and joins the row
   if (s.p >= 1 && !s.place && s.fig <= tune.figures) {
-    s.place = { t: 0 }; s.notch.fill(0); s.marks = [];
+    s.place = { t: 0 }; s.notch.fill(0); s.marks = []; s.gouge = [];
     events.push({ type: 'figure', n: s.fig });
   }
   if (s.place) {
@@ -279,16 +294,16 @@ function updatePaul(dt) {
     if (P.bt >= tune.withdrawTime + tune.afterBrush) { s.phase = 'day'; s.pt = 0; s.day.scene = 'bench'; startTrans('leave', 'slide'); events.push({ type: 'scene', name: 'leave' }); }
   }
 }
-// Paul's hand: arriving, resting with gentle pats, then withdrawn after the brush-off.
+// Paul's hand, in the wide shot: arriving on John's shoulder, resting with gentle pats, then withdrawn after the brush-off.
 function paulHand() {
-  const P = state.paul; if (!P) return HAND_FROM;
+  const P = state.paul; if (!P) return PAUL_FROM;
   if (!P.brushed) {
-    const k = ease(P.t / 1.0), pat = P.t > 1.1 ? Math.max(0, Math.sin(Math.min(1, P.patT / 0.7) * Math.PI * 2)) * 7 : 0;
-    return [lerp(HAND_FROM[0], HAND_SPOT[0], k), lerp(HAND_FROM[1], HAND_SPOT[1], k) - pat];
+    const k = ease(P.t / 1.2), pat = P.t > 1.3 ? Math.max(0, Math.sin(Math.min(1, P.patT / 0.7) * Math.PI * 2)) * 6 : 0;
+    return [lerp(PAUL_FROM[0], PAUL_SPOT[0], k), lerp(PAUL_FROM[1], PAUL_SPOT[1], k) - pat];
   }
   const jolt = Math.min(1, P.bt / 0.25), k = ease((P.bt - 0.25) / tune.withdrawTime);
-  const ax = P.at[0] - 30 * jolt, ay = P.at[1] - 24 * jolt;
-  return [lerp(ax, HAND_GONE[0], k), lerp(ay, HAND_GONE[1], k)];
+  const ax = P.at[0] + 34 * jolt, ay = P.at[1] - 30 * jolt;
+  return [lerp(ax, PAUL_GONE[0], k), lerp(ay, PAUL_GONE[1], k)];
 }
 // tiny timer on the simulation step, for the second pat
 const stepTimers = [];
@@ -325,12 +340,19 @@ function updatePlay(dt) {
     s.cough.t += dt;
     const env = 1 - s.cough.t / s.cough.dur, amp = tune.coughShake * (s.cough.heavy ? 1.5 : 1) * Math.max(0, env) * (0.6 + 0.4 * Math.abs(Math.sin(s.cough.t * 9)));
     s.shake = [(rng() - 0.5) * 2 * amp, (rng() - 0.5) * 2 * amp];
+    if (s.cough.t >= s.cough.dur * (1 - tune.coughHandUp) && !s.cough.bled && s.phase !== 'day') { // the hand comes down: there is blood on it, and on the bench
+      s.cough.bled = true; s.bloodHand = 1;
+      const n = s.cough.heavy ? tune.heavyBlood : tune.coughBlood;
+      for (let i = 0; i < n; i++) s.blood.push({ x: 250 + rng() * 260, y: 500 + rng() * 150, r: 2.5 + rng() * (s.cough.heavy ? 7 : 4), a: 0 });
+    }
     if (s.cough.t >= s.cough.dur) { s.cough = null; s.shake = [0, 0]; }
   }
   // shavings fall and settle
   for (const p of s.shav) { p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += dt * 6; p.life -= dt; if (p.y > 700) { p.y = 700; p.vx *= 0.3; p.vy = 0; } }
   s.shav = s.shav.filter(p => p.life > 0);
   for (const m of s.marks) m.a = Math.max(0.25, m.a - dt * 0.15);
+  for (const b of s.blood) b.a = Math.min(1, b.a + dt * 3);
+  if (s.bloodHand > 0 && !s.cough) s.bloodHand = Math.max(0, s.bloodHand - dt * 0.06);
   // sound
   if (audio && !muted) {
     SFX.ambience(audio);
@@ -338,6 +360,7 @@ function updatePlay(dt) {
     const murmur = da ? da.mur : 1;
     SFX.setAmbience(audio, da ? da.lvl : 1, murmur);
     if (da) SFX.setMusic(audio, da.mus, da.mus ? 0.6 : 0.03);
+    SFX.tracks(audio, dt, scene === 'play' && (!da || da.mus > 0.5) ? (s.phase === 'day' ? musicTrack() : 'present') : null); // the music under the scenes
     SFX.setScrape(audio, s.scrapeSpeed);
   }
   s.scrapeSpeed = 0;
@@ -407,6 +430,12 @@ function drawBlock(c, ox) {
     c.setLineDash([4, 6]); c.strokeStyle = `rgba(60,30,12,${0.45 * (1 - s.p)})`; c.lineWidth = 1.6;
     tracePath(c, profilePts(BX + ox, BY, BH, templR, 1, 30), true, true); c.stroke(); c.setLineDash([]);
   }
+  // where the knife slipped: a dark cut into the inside of the figure
+  for (const g of s.gouge) {
+    const y = BY - (g.k / (N - 1)) * BH, r = disp(g.k), d = Math.min(1, g.t / 0.15) * 26, x0 = BX + ox + g.side * (r + 2);
+    shape(c, [[x0, y - 9], [x0 - g.side * d, y + 1], [x0, y + 6]], '#3b2212', { smooth: false, sid: 31, line: 1.6 });
+    c.strokeStyle = 'rgba(240,210,160,0.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x0, y - 9); c.lineTo(x0 - g.side * d, y + 1); c.stroke();
+  }
   // knife marks
   for (const m of s.marks) {
     const y = BY - (m.k / (N - 1)) * BH, r = disp(m.k);
@@ -428,6 +457,18 @@ function drawLeftHandGrip(c) {
   limb(c, [BX - 66, BY - 24], [BX - 44, BY - 44], 12, 10, PAL.skinOld, { sid: 208 }); // thumb
 }
 
+// His left hand, seen through his own eyes: it leaves the block and comes up over his mouth for the cough,
+// filling the bottom of the view; it jolts with each cough and comes down with blood on it. up 0..1.
+function drawCoughHand(c, up, jerk) {
+  const s = state, x = COUGH_FIST[0] - jerk * 0.3, y = lerp(H + 300, COUGH_FIST[1], ease(up)) + jerk;
+  hand(c, x, y, 3.1, -Math.PI / 2 - 0.12, PAL.skinOld, PAL.shirt, { cuff: PAL.shirtDk, curl: 0.85 });
+  if (s.bloodHand > 0 || (s.cough && s.cough.bled)) { c.fillStyle = 'rgba(150,26,22,0.85)'; [[-36, -150, 10], [6, -168, 7], [36, -140, 8], [-10, -120, 6]].forEach(([dx, dy, r]) => { c.beginPath(); c.ellipse(x + dx, y + dy, r, r * 0.75, 0.4, 0, 7); c.fill(); }); }
+  if (up > 0.6 && s.cough && !s.cough.bled) for (let i = 0; i < 3; i++) { // each cough breaks out round his hand, a breath of cold air
+    const q = ((s.cough.t * 15 / (Math.PI * 2)) + i / 3) % 1, a = (1 - q) * 0.45 * up;
+    c.fillStyle = `rgba(225,230,236,${a})`; c.beginPath(); c.ellipse(x + (i - 1) * 60 + (i - 1) * q * 80, y - 220 - q * 110, 20 + q * 40, 14 + q * 26, 0, 0, 7); c.fill();
+  }
+}
+// The knife hand.
 function drawKnifeHand(c, kx, ky) {
   const dx = 0.82, dy = 0.57; // from the tip back toward the handle
   const hs = [kx + dx * 58, ky + dy * 58], he = [hs[0] + dx * 54, hs[1] + dy * 54];
@@ -444,29 +485,65 @@ function drawKnifeHand(c, kx, ky) {
   for (let i = 0; i < 4; i++) stroke(c, [[fist[0] - 10 + i * 8, fist[1] - 6 + i * 6], [fist[0] - 4 + i * 8, fist[1] + 6 + i * 6]], { line: 1.2, ink: PAL.skinDk });
 }
 
-function drawJohnForeground(c) {
-  // John's own shoulder and the back of his grey head, in shadow at the edge of the frame
-  shape(c, [[-40, 640], [70, 628], [170, 650], [262, 690], [330, 740], [-40, 740]], '#2c2520', { sid: 221, line: 3 });
-  stroke(c, [[176, 660], [200, 740]], { line: 1.4, ink: '#4a3f36' }); // waistcoat seam
-  shape(c, ell(34, 590, 100, 104, 24), '#8b857c', { sid: 222, line: 3 }); // back of the head, grey hair
-  c.strokeStyle = 'rgba(50,45,40,0.5)'; c.lineWidth = 1.6;
-  for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(-40 + i * 22, 500 + i * 3); c.quadraticCurveTo(10 + i * 20, 580, -10 + i * 24, 690); c.stroke(); }
-  shape(c, ell(132, 616, 11, 18, 10, 0, Math.PI * 2, 0.15), PAL.skinDk, { sid: 224, line: 2.4 }); // ear
+// Paul, facing us: a younger man in a flat cap and a tweed coat, his brows drawn up with worry.
+function paulFront(c, cx, hy, bottom, down) {
+  const coat = '#86663f', skin = '#e2b08e';
+  pg(c, [[cx - 112, bottom], [cx - 104, hy + 128], [cx - 58, hy + 90], [cx + 58, hy + 90], [cx + 104, hy + 128], [cx + 112, bottom]], coat);
+  for (let i = 0; i < 6; i++) ln(c, cx - 90 + i * 34, hy + 140, cx - 96 + i * 36, bottom, 1.2, 'rgba(60,40,20,0.3)');
+  band(c, [[cx + 96, hy + 132], [cx + 114, hy + 236], [cx + 110, hy + 330]], [30, 26, 22], shadeC(coat)); // the arm at his side
+  pg(c, [[cx - 24, hy + 90], [cx, hy + 140], [cx + 24, hy + 90]], '#e6ded0'); fe(c, cx, hy + 100, 14, 9, '#9a3b2c'); // collar and neckerchief
+  rr(c, cx - 17, hy + 46, 34, 48, 10, shadeC(skin, 0.92));
+  fe(c, cx, hy, 54, 62, skin); fe(c, cx - 55, hy + 6, 9, 14, shadeC(skin, 0.92)); fe(c, cx + 55, hy + 6, 9, 14, shadeC(skin, 0.92));
+  pg(c, [[cx - 54, hy - 2], [cx - 56, hy - 30], [cx - 44, hy - 34], [cx - 46, hy + 4]], '#5a3a26'); pg(c, [[cx + 54, hy - 2], [cx + 56, hy - 30], [cx + 44, hy - 34], [cx + 46, hy + 4]], '#5a3a26'); // hair under the cap
+  fe(c, cx, hy - 40, 64, 26, '#4a3a2c'); pg(c, [[cx - 60, hy - 30], [cx + 64, hy - 30], [cx + 72, hy - 19], [cx - 54, hy - 22]], '#3a2c22'); // the flat cap
+  const ey = hy + 4 + down * 3;
+  fe(c, cx - 20, ey, 4.5, 5, '#2a211c'); fe(c, cx + 20, ey, 4.5, 5, '#2a211c');
+  ln(c, cx - 38, hy - 6, cx - 12, hy - 15, 4, '#5a3a26'); ln(c, cx + 12, hy - 15, cx + 38, hy - 6, 4, '#5a3a26'); // worried brows, raised in the middle
+  pg(c, [[cx - 3, hy + 6], [cx + 6, hy + 24], [cx - 6, hy + 26]], shadeC(skin, 0.88));
+  fe(c, cx - 30, hy + 26, 10, 6, 'rgba(214,110,90,0.3)'); fe(c, cx + 30, hy + 26, 10, 6, 'rgba(214,110,90,0.3)');
+  c.strokeStyle = '#7d5747'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(cx, hy + 50, 12, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); // a small frown
 }
-
-function drawPaulArm(c, hx, hy) {
-  // Paul's tweed sleeve reaching in over the shoulder, his small worried hand
-  limb(c, [hx - 300, hy - 260], [hx - 26, hy - 14], 70, 46, '#86663f', { sid: 231, line: 3 });
-  c.strokeStyle = 'rgba(60,40,20,0.45)'; c.lineWidth = 1.4;
-  for (let i = 1; i < 6; i++) { const k = i / 6; c.beginPath(); c.moveTo(hx - 300 + 274 * k - 18, hy - 260 + 246 * k + 14); c.lineTo(hx - 300 + 274 * k + 14, hy - 260 + 246 * k - 12); c.stroke(); }
-  limb(c, [hx - 46, hy - 34], [hx - 24, hy - 12], 50, 46, PAL.shirt, { sid: 236, line: 2.4 }); // shirt cuff
-  shape(c, [[hx - 24, hy - 22], [hx + 24, hy - 26], [hx + 40, hy - 8], [hx + 34, hy + 18], [hx - 12, hy + 20]], PAL.skin, { sid: 232 });
-  for (let i = 0; i < 4; i++) limb(c, [hx + 26, hy - 16 + i * 10], [hx + 58 - i * 3, hy - 4 + i * 11], 10, 8, PAL.skin, { sid: 233 + i, line: 1.8 });
-  limb(c, [hx - 10, hy - 20], [hx + 14, hy - 40], 11, 9, PAL.skin, { sid: 238, line: 1.8 }); // thumb
+// D1.2, wide: John at his bench facing us, Paul standing beside him, his hand on John's shoulder.
+function drawPaulWide(c) {
+  const s = state, P = s.paul, t = s.t, fl = flicker(t), [hx, hy] = paulHand();
+  const gone = P && P.brushed ? ease(P.bt / tune.withdrawTime) : 0, pcx = 846 + 46 * gone, phy = 232 + 12 * gone;
+  c.save();
+  c.fillStyle = lin(c, 0, 0, 0, H, null, '#4d3a2b', '#2a1e15'); c.fillRect(-30, -30, W + 60, H + 60);
+  c.strokeStyle = 'rgba(15,8,4,0.3)'; c.lineWidth = 2; for (let x = 20; x < W; x += 74) { c.beginPath(); c.moveTo(x, -20); c.lineTo(x, H); c.stroke(); }
+  drawWindowPanes(c, 60, 70, 250, 200, 4, 3, t);
+  box(c, 380, 176, 880, 12, PAL.wood, { line: 2.4 });
+  c.save(); c.translate(0, 176 - SHELF_Y); TOYS.forEach((toy, i) => drawDimToy(c, toy, i, 0, t)); c.restore();
+  drawLamp(c, 430, 110, 1.0, fl * 3, 110);
+  paulFront(c, pcx, phy, H + 30, gone);
+  johnFront(c, 560, 332, H + 30, (t % 4.2) < 0.14 ? 1 : 0);
+  // the bench in front of him, the row of identical figures, the old tin soldier
+  rr(c, -20, 548, W + 40, 200, 4, '#7b5534'); rr(c, -20, 548, W + 40, 14, 3, '#946a42');
+  for (let i = 0; i < tune.figures + tune.startRow; i++) drawPeg(c, 90 + i * 46, 556, ROW_S * 1.1, { line: 1.6 });
+  drawTinSoldier(c, 1010, 566, 0.7, { faded: true, key: true });
+  for (const b of s.blood) { c.fillStyle = `rgba(128,22,20,${0.9 * b.a})`; c.beginPath(); c.ellipse(lerp(380, 620, (b.x - 250) / 260), 590 + (b.y - 500) * 0.3, b.r, b.r * 0.55, 0.1, 0, 7); c.fill(); }
+  fe(c, 470, 556, 30, 18, '#e0bba5'); // his hand on the block
+  rr(c, 452, 500, 34, 50, 10, PAL.pine); ln(c, 600, 560, 660, 552, 4, '#c9c3b5'); ln(c, 660, 552, 690, 549, 7, '#6b4a30');
+  const sweeping = P && P.brushed && P.bt < 0.6;
+  if (!sweeping) fe(c, 640, 560, 30, 18, '#e0bba5'); // the knife hand, still
+  lonely(c, lerp(tune.lonelyFace, tune.lonelyBrush, gone), { pocket: [560, 430, 250, 340] }); // the cold he sits in
+  // Paul's arm, reaching down to John's shoulder, and his hand
+  const sh = [pcx - 92, phy + 134], el = [(sh[0] + hx) / 2 + 18, Math.max(sh[1], hy) + 46];
+  band(c, [sh, el, [hx + 14, hy + 4]], [32, 28, 24], '#86663f'); fe(c, hx + 16, hy + 4, 14, 13, '#e6ded0');
+  fe(c, hx, hy, 24, 15, '#e2b08e'); for (let i = 0; i < 4; i++) band(c, [[hx - 18 + i * 10, hy + 2], [hx - 20 + i * 10, hy + 24]], [9, 7], '#e2b08e');
+  warmLight(c, hx - 40, hy + 30, 300, tune.paulWarmth * 0.4 * (1 - gone)); warmLight(c, pcx, phy + 80, 520, tune.paulWarmth * 0.3 * (1 - gone));
+  if (sweeping) { // John's hand comes up and pushes his away
+    const k = Math.sin((P.bt / 0.6) * Math.PI), px = lerp(650, P.at[0] + 6, k), py = lerp(600, P.at[1] + 22, k);
+    band(c, [[760, H + 60], [px + 30, py + 60], [px, py]], [56, 44, 36], '#5d4b3d'); fe(c, px, py, 28, 19, '#d4b09a');
+  }
+  if (P && !P.brushed && P.t > 1.3) invite(c, hx, hy, 70);
+  c.fillStyle = rad(c, 560, 420, 260 * fl, 860, [[0, 'rgba(10,5,2,0)'], [1, 'rgba(10,5,2,0.55)']]); c.fillRect(-30, -30, W + 60, H + 60);
+  c.restore();
+  softVignette(c, 0.35);
 }
 
 function drawCarve(c) {
   const s = state, t = s.t, fl = flicker(t);
+  if (s.phase === 'paul') { drawPaulWide(c); return; }
   c.save();
   // back wall
   c.fillStyle = lin(c, 0, 0, 0, 460, null, '#3d2c1f', '#24180f'); c.fillRect(-30, -30, W + 60, 500);
@@ -493,9 +570,11 @@ function drawCarve(c) {
   c.fillStyle = 'rgba(60,35,15,0.25)'; [[900, 600, 40, 12], [300, 560, 30, 9], [1050, 680, 60, 14]].forEach(([x, y, rx, ry]) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0.2, 0, 7); c.fill(); });
   // the row of identical figures
   for (let i = 0; i < s.row; i++) {
-    const j = s.cough ? (hash(i, Math.floor(t * 20)) - 0.5) * 3 * (s.cough.heavy ? 1.6 : 1) : 0;
+    const j = s.cough && tune.coughShake > 0 ? (hash(i, Math.floor(t * 20)) - 0.5) * 3 * (s.cough.heavy ? 1.6 : 1) : 0;
     drawPeg(c, ROW_X0 + i * ROW_DX + j, ROW_Y, ROW_S, { line: 1.6 });
   }
+  // what the coughs leave on the bench
+  for (const b of s.blood) { c.fillStyle = `rgba(128,22,20,${0.9 * b.a})`; c.beginPath(); c.ellipse(b.x, b.y, b.r * 1.3, b.r * 0.7, 0.1, 0, 7); c.fill(); }
   // the old tin soldier on his bench
   drawTinSoldier(c, 1080, 532, 0.8, { faded: true, key: true });
   // a chisel and a mallet lying on the bench
@@ -517,30 +596,21 @@ function drawCarve(c) {
   }
   // hands: the left grips the block unless it is brushing Paul away
   const P = s.paul, sweeping = P && P.brushed && P.bt < 0.5;
-  if (!s.place && s.arrive >= 1 && !sweeping) drawLeftHandGrip(c);
+  if (!s.place && s.arrive >= 1 && !sweeping && !(s.cough && s.phase === 'carve')) drawLeftHandGrip(c);
   let kx = s.knife[0], ky = s.knife[1];
   if (s.reach) { const k = Math.sin(Math.min(1, s.reach.t / 1.2) * Math.PI); kx = lerp(kx, kx + (s.reach.tx - kx) * 0.28, k); ky = lerp(ky, ky + (s.reach.ty - ky) * 0.3, k); }
   if (P && !P.brushed && P.t > 1) { kx += Math.sin(t * 40) * 0.8; ky += Math.cos(t * 37) * 0.8; } // a still, tense hand
+  const tr = trembleK(); kx += (Math.sin(t * 47) + Math.sin(t * 29) * 0.6) * tune.trembleAmp * tr; ky += (Math.cos(t * 41) + Math.sin(t * 23) * 0.5) * tune.trembleAmp * tr; // the hand that will not hold still
+  let mouth = 0, jerk = 0;
+  if (s.cough && s.phase === 'carve') { const u = s.cough.t / s.cough.dur, up = tune.coughHandUp; mouth = Math.min(clamp(u / up, 0, 1), clamp((1 - u) / up, 0, 1)); jerk = mouth * Math.max(0, Math.sin(s.cough.t * 15)) * (s.cough.heavy ? 9 : 6); }
   drawKnifeHand(c, kx, ky);
-  drawJohnForeground(c);
+  if (mouth > 0.01) drawCoughHand(c, mouth, jerk);
   // colour leaves the bench with every identical figure; Paul's hand brings some back, and takes it away again
   const worn = clamp((s.fig - 1 + s.p) / tune.figures, 0, 1), gone = P && P.brushed ? ease(P.bt / tune.withdrawTime) : 0;
   lonely(c, d2 ? tune.lonelyBenchDay2 : lerp(lerp(tune.lonelyBenchA, tune.lonelyBenchB, worn), tune.lonelyBrush, gone));
   toys(true); // a toy he looks at still has its colour
   if (d2) drawDealWindow(c, t);
   else warmLight(c, 470, 165, 230, 0.3 * fl * (1 - gone * 0.6)); // the lamp warms only itself
-  if (P) {
-    const [hx, hy] = paulHand();
-    warmLight(c, hx, hy, 430, tune.paulWarmth * (1 - gone)); warmLight(c, hx + 160, hy - 60, 620, tune.paulWarmth * 0.3 * (1 - gone));
-    if (hx > -60) drawPaulArm(c, hx, hy);
-    if (sweeping) { // John's left hand flicks his away
-      const k = Math.sin((P.bt / 0.5) * Math.PI), px = lerp(BX - 70, P.at[0] + 30, k), py = lerp(BY + 10, P.at[1] + 10, k);
-      limb(c, [px - 200, H + 80], [px, py], 62, 44, PAL.shirt, { sid: 241 });
-      shape(c, ell(px + 10, py - 4, 26, 18, 12, 0, Math.PI * 2, -0.5), PAL.skinOld, { sid: 242 });
-      c.strokeStyle = 'rgba(30,18,10,0.35)'; c.lineWidth = 2;
-      for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(px - 40 - i * 14, py + 20 + i * 12); c.lineTo(px - 90 - i * 14, py + 50 + i * 12); c.stroke(); }
-    }
-  }
   // light: the warm pool of the lamp, the dark beyond it
   c.save();
   c.globalCompositeOperation = 'lighter';

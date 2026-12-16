@@ -12,7 +12,8 @@ const MOTHER_COL = { coat: '#3a3f4b', legs: '#23262e', skin: '#8f8a88', hair: '#
 const BOY_COL = { coat: '#6d7686', legs: '#4a4f5a', skin: '#dcb7a3', hair: '#7a5a3f' };
 const BOY_WARM = { coat: '#7288a4', legs: '#55606f', skin: '#efc7ac', hair: '#8a6340' };
 const MARY_COL = { coat: '#e3b23c', legs: '#7a5a3a', skin: '#f3ceb2', hair: '#b5703a' };
-const HAND = '#d3ab96', CUFF = '#8d8577', SLEEVE = '#5a4b3f';
+const HAND = '#d3ab96', CUFF = '#8d8577';
+Object.defineProperty(globalThis, 'SLEEVE', { get: () => greyOf('#5a4b3f', tune.johnGrey) }); // his coat sleeve, as grey as the rest of him
 
 function inked(fn) { const was = LOOK.ink; LOOK.ink = true; fn(); LOOK.ink = was; }
 const act = () => ptr.tapped || pressed('Space') || pressed('Enter');
@@ -121,12 +122,12 @@ function smokeAt(S, x, y, n) { for (let i = 0; i < n; i++) S.smoke.push({ x: x +
 const FRAME_SQ = { x: 370, y: 90, w: 540, h: 540 }, FRAME_ROOM = { x: 220, y: 54, w: 840, h: 612 };
 const DAY1_FRAME = {
   opening: { x: 0, y: 0, w: 1280, h: 720 }, atbench: FRAME_SQ, bench: FRAME_BIG, leave: FRAME_BIG, walk: FRAME_MID,
-  feet: FRAME_MID, yard: FRAME_BIG, hands: FRAME_MID, window: FRAME_ROOM, tavern: FRAME_BIG, house: FRAME_BIG,
+  yard: FRAME_BIG, hands: FRAME_MID, window: FRAME_ROOM, tavern: FRAME_BIG, house: FRAME_BIG,
   room: FRAME_BIG, nightbed: { x: 250, y: 70, w: 780, h: 580 }, drawer: FRAME_ROOM, memory: FRAME_BIG, sleep: { x: 250, y: 70, w: 780, h: 580 },
 };
 const quiet = (lvl, mur = 0) => () => ({ lvl, mur, mus: 1 });
 const DAY1_SOUND = {
-  opening: quiet(0.3, 0.2), atbench: quiet(1, 1), bench: quiet(0.8, 0.6), leave: quiet(0.45, 0.25), walk: quiet(0.35), feet: quiet(0.2), yard: quiet(0.25), hands: quiet(0.15), window: quiet(0.3),
+  opening: quiet(0.3, 0.2), atbench: quiet(1, 1), bench: quiet(0.8, 0.6), leave: quiet(0.45, 0.25), walk: quiet(0.35), yard: quiet(0.25), hands: quiet(0.15), window: quiet(0.3),
   tavern: D => { const S = sub('tavern'); return { lvl: 0.5, mur: S.m === 'lift' ? 1.2 : S.m === 'after' ? 0.5 : 2 + S.drinks * 0.8, mus: 1 }; },
   house: quiet(0.4), room: quiet(0.3), nightbed: quiet(0.25), drawer: quiet(0.22), memory: quiet(0.08), sleep: quiet(0.2),
 };
@@ -134,15 +135,14 @@ const DAY1_SOUND = {
 // ---- What happens ---------------------------------------------------------------------------
 Object.assign(SUB, {
   leave: () => ({ m: 'look', strike: 0, puffs: 0, pull: 0, ember: 0, cig: 1, grind: 0, smoke: [], sign: 0, gx: 0, knock: 0 }),
-  walk: () => ({ d: 0, ph: 0, beat: 0, lift: 0, strain: 0, way: 0 }),
-  feet: () => ({ d: 0, ph: 0, beat: 0 }),
+  walk: () => ({ m: 'grind', d: 0, ph: 0, beat: 0, lift: 0, strain: 0, way: 0, grind: 0, gx: 0, shift: 0, snowT: 0, snow: 0 }),
   yard: () => ({ m: 'come', way: 0, gone: 0, ph: 0, beat: 0, far: 0 }),
   hands: () => ({ slip: 0 }),
   window: () => ({ m: 'fogged', round: 0, fog: new Float32Array(FOG_W * FOG_H).fill(1), cleared: 0, sound: 0 }),
   tavern: () => ({ m: 'lift', mt: isDay2() ? tune.liftTime * 0.4 : 0, drinks: isDay2() ? tune.drinks : 0, sip: 0, fold: 0, dim: 0, laugh: 0 }),
   house: () => ({ beat: 0 }),
-  room: () => ({ m: 'dark', strike: 0, lx: 250, ly: 500, seen: {}, n: 0, walk: 0, lit: 0 }),
-  drawer: () => ({ m: 'diary', open: 0, press: 0, tries: 0, over: 0, lift: 0, hug: 0, back: 0, wind: 0 }),
+  room: () => ({ m: 'dark', strike: 0, lx: 640, ly: 470, seen: {}, n: 0, walk: 0, lit: 0, bright: 0, table: 0, pop: 0 }),
+  drawer: () => ({ m: 'diary', open: 0, press: 0, tries: 0, over: 0, lift: 0, hug: 0, back: 0, wind: 0, hold: 0, dn: false, dT: 0, mv: 0 }),
   memory: () => ({ m: 'come', rock: 0, vr: 0, swings: 0, side: 0, give: 0, warm: 0, n: 0 }),
 });
 function bop(S, dt, every, vol = 1) { S.beat += dt; if (S.beat >= every) { S.beat = 0; sfx('bop', vol); } }
@@ -157,18 +157,21 @@ const DAY1 = {
   // D1.1: his face over the bench, then his hands.
   atbench(dt, D, once) {
     D.deskT += dt;
-    if (D.t > 0.8) once('themeOpen', () => music('theme', tune.musicVol * 0.9));
     if (D.t > tune.faceTime * 0.5) once('cough1', () => startCough(false));
     if (D.t >= tune.faceTime) { D.deskT = 0; state.phase = 'carve'; state.pt = 0; state.figT = 0; state.knife = [...KNIFE_REST]; cut('bench'); }
   },
   bench() {}, // played by the carve and paul phases in index.html
   // D1.3: a match, a cigarette, the butt ground out. Next door the signs come down; he does not look.
-  leave(dt, D) {
+  leave(dt, D, once) {
     const S = sub('leave'); S.mt += dt;
     if (isDay2()) { S.sign = 1; if (D.t > tune.lampOutAt && !S.out) { S.out = true; sfx('puff'); } } // the signs are gone; tonight the workshop's lamp goes out too
     S.sign = Math.min(1, S.sign + dt / tune.signTime); S.knock += dt; if (S.knock > 0.9 && S.sign < 0.95) { S.knock = 0; sfx('hammer'); }
     for (const p of S.smoke) { p.x += p.vx * dt; p.y += p.vy * dt; p.r += 13 * dt; p.life -= dt * 0.42; } S.smoke = S.smoke.filter(p => p.life > 0);
-    if (S.m === 'look') { if (S.mt > tune.leaveLook * (isDay2() ? 0.6 : 1)) mode(S, 'match'); }
+    if (S.m === 'look') { // out of the door, a few steps, then he stops
+      const w = 0.3 + tune.leaveWalk; if (S.mt > 0.3 && S.mt < w && state.t - (S.step || 0) > 0.55) { S.step = state.t; sfx('step'); }
+      if (S.mt > 0.15) once('leaveDoor', () => sfx('creak'));
+      if (S.mt > w + tune.leaveLook * (isDay2() ? 0.6 : 1)) mode(S, 'match');
+    }
     else if (S.m === 'match') {
       const d = dragged(dt); S.strike = clamp(S.strike + d / tune.strikeDrag, 0, 1);
       if (d > 6 && state.t - (S.scr || 0) > 0.22) { S.scr = state.t; sfx('scratch'); }
@@ -179,26 +182,42 @@ const DAY1 = {
       else if (S.pull > 0.25) { smokeAt(S, SMOKE_AT[0] + 14, SMOKE_AT[1], 12); S.pull = 0; S.puffs++; sfx('puff'); S.mt = 0; }
       else S.pull = Math.max(0, S.pull - dt);
       if (state.t % 0.5 < dt) smokeAt(S, SMOKE_AT[0] + 18, SMOKE_AT[1] - 4, 1);
-      if (S.puffs >= (isDay2() ? tune.day2Puffs : tune.puffs) && S.mt > 1.2) mode(S, isDay2() ? 'done' : 'grind');
-    } else if (S.m === 'grind') {
-      const d = S.mt > 0.6 ? dragged(dt) : 0; S.grind = Math.min(1, S.grind + d / tune.grindDrag); S.gx += d * 0.02; if (d > 4 && state.t - (S.scr || 0) > 0.25) { S.scr = state.t; sfx('pat'); }
-      if (S.grind >= 1) mode(S, 'done');
-    } else if (S.mt > 1.3) startTrans(isDay2() ? 'tavern' : 'walk', isDay2() ? 'fade' : 'slide');
+      if (S.puffs >= (isDay2() ? tune.day2Puffs : tune.puffs) && S.mt > 1.2) mode(S, isDay2() ? 'done' : 'drop');
+    } else if (S.m === 'drop') { // the butt falls from his fingers to his feet; the view goes down after it
+      S.fall = near01(S.mt, 0.2, 0.9); if (S.fall >= 1 && !S.landed) { S.landed = true; sfx('pat', 0.4); }
+      if (S.mt > tune.dropTime) startTrans('walk', 'rise');
+    } else if (S.mt > 1.3) startTrans('tavern', 'fade');
   },
-  // D1.4: hold to walk. The view will not lift from the cobbles.
+  // D1.4 and D1.5: grind the butt out, then hold to walk. The view will not lift from the cobbles.
+  // Then his steps become a child's, his mother's come up beside them, and the cobbles turn to snow.
   walk(dt, D) {
-    const S = sub('walk'), w = held();
-    if (w) { S.way += dt; S.ph += dt * Math.PI / tune.stepTime; S.d += dt * 150; bop(S, dt, tune.stepTime, 0.7 + 0.3 * Math.min(1, S.way / tune.walkTime)); }
-    const pull = ptr.down ? Math.abs(ptr.y - ptr.sy) : down.has('ArrowUp') ? 160 : 0;
-    S.strain = pull > 20 ? Math.min(2.2, S.strain + dt) : Math.max(0, S.strain - dt * 2);
-    const want = 150 * (1 - Math.exp(-pull / 160)) * clamp(1.5 - S.strain, 0, 1); // it gives a little, then sinks back
-    S.lift += (want - S.lift) * Math.min(1, dt * 2.4);
-    if (S.way >= tune.walkTime) { const F = sub('feet'); F.d = S.d; F.ph = S.ph; startTrans('feet', 'match'); }
-  },
-  // D1.5: his steps become hers.
-  feet(dt, D) {
-    const S = sub('feet'); S.ph += dt * Math.PI / tune.stepTime; S.d += dt * 150; bop(S, dt, tune.stepTime);
-    if (D.t >= tune.feetTime) startTrans('yard', 'fade');
+    const S = sub('walk'); S.mt += dt;
+    const step = (vol) => { S.ph += dt * Math.PI / tune.stepTime; S.d += dt * 150; bop(S, dt, tune.stepTime, vol); };
+    if (S.m === 'grind') {
+      const d = S.mt > 0.5 ? dragged(dt) : 0; S.grind = Math.min(1, S.grind + d / tune.grindDrag); S.gx += d * 0.02;
+      if (d > 4 && state.t - (S.scr || 0) > 0.25) { S.scr = state.t; sfx('pat'); }
+      if (S.grind >= 1 && !held()) mode(S, 'walk');
+      return;
+    }
+    if (S.m === 'walk') {
+      const w = held();
+      if (w) { S.way += dt; step(0.7 + 0.3 * Math.min(1, S.way / tune.walkTime)); }
+      const pull = ptr.down ? Math.abs(ptr.y - ptr.sy) : down.has('ArrowUp') ? 160 : 0;
+      S.strain = pull > 20 ? Math.min(2.2, S.strain + dt) : Math.max(0, S.strain - dt * 2);
+      const want = 150 * (1 - Math.exp(-pull / 160)) * clamp(1.5 - S.strain, 0, 1); // it gives a little, then sinks back
+      S.lift += (want - S.lift) * Math.min(1, dt * 2.4);
+      if (S.way >= tune.walkTime) mode(S, 'shift');
+      return;
+    }
+    S.lift += (0 - S.lift) * Math.min(1, dt * 3);
+    if (S.m === 'shift') { // no hand needed: the memory walks by itself
+      S.shift = ease(clamp(S.mt / tune.shiftTime, 0, 1)); step(0.6);
+      if (S.mt >= tune.shiftTime) mode(S, 'mother');
+    } else if (S.m === 'mother') {
+      if (held()) { S.snowT += dt; step(0.5); }
+      S.snow = ease(clamp(S.snowT / tune.snowTime, 0, 1));
+      if (S.snowT >= tune.snowTime + 0.6) startTrans('yard', 'fade');
+    }
   },
   yard(dt, D) {
     const S = sub('yard'); S.mt += dt;
@@ -226,7 +245,8 @@ const DAY1 = {
           if (q < tune.wipeRadius) { const k = i + j * FOG_W, v = Math.min(S.fog[k], clamp((q - tune.wipeRadius * 0.55) / (tune.wipeRadius * 0.45), 0, 1)); if (v < S.fog[k]) hit = true; S.fog[k] = v; }
         }
         if (hit && state.t - S.sound > 0.3) { S.sound = state.t; sfx('wipe'); } };
-      for (const [a, b, x, y] of ptr.segs) for (let q = 0; q <= 1; q += 0.34) wipe(lerp(a, x, q), lerp(b, y, q));
+      const wz = tune.windowZoom, wx = x => 640 + (x - 640) / wz, wy = y => 330 + (y - 360) / wz; // the pointer, back through the close view
+      for (const [a, b, x, y] of ptr.segs) for (let q = 0; q <= 1; q += 0.34) wipe(wx(lerp(a, x, q)), wy(lerp(b, y, q)));
       if (down.has('Space')) { const q = S.mt * 2.1; wipe(PANE.x + PANE.w * (0.5 + 0.45 * Math.sin(q)), PANE.y + PANE.h * ((S.mt * 0.22) % 1)); }
       let sum = 0; for (const v of S.fog) sum += v; S.cleared = 1 - sum / S.fog.length;
       if (S.cleared >= tune.wipeNeed) mode(S, 'see');
@@ -260,16 +280,22 @@ const DAY1 = {
       const d = dragged(dt); if (S.mt > 0.5) S.strike = clamp(S.strike + d / tune.strikeDrag, 0, 1);
       if (d > 6 && state.t - (S.scr || 0) > 0.22) { S.scr = state.t; sfx('scratch'); }
       if (S.strike >= 1) { mode(S, 'lamp'); sfx('match'); }
-    } else if (S.m === 'lamp') {
+    } else if (S.m === 'lamp' || S.m === 'lit') { // carry the lamp about and the room comes up out of the dark
       S.lit = Math.min(1, S.lit + dt / 1.2);
       let tx = S.lx, ty = S.ly;
-      if (ptr.down) { tx = ptr.x; ty = ptr.y; } else if (down.has('Space')) { tx = S.lx + 160; ty = 430; }
-      const v = tune.lampSpeed * dt, d = dist(tx, ty, S.lx, S.ly); if (d > 1) { const q = Math.min(1, v / d); S.lx = clamp(lerp(S.lx, tx, q), 110, 1170); S.ly = clamp(lerp(S.ly, ty, q), 250, 560); S.walk += dt; if (S.walk > 0.75 && d > 40) { S.walk = 0; sfx('step'); } }
+      if (ptr.down) { tx = ptr.x; ty = ptr.y; } else if (down.has('Space')) { tx = S.bright < tune.brightNeed ? 640 + Math.sin(S.mt) * 400 : TABLE_LAMP[0]; ty = S.bright < tune.brightNeed ? 430 : TABLE_LAMP[1]; }
+      const v = tune.lampSpeed * dt, d = dist(tx, ty, S.lx, S.ly);
+      if (d > 1 && S.m === 'lamp') { const q = Math.min(1, v / d), ox = S.lx, oy = S.ly; S.lx = clamp(lerp(S.lx, tx, q), 110, 1170); S.ly = clamp(lerp(S.ly, ty, q), 250, 560); S.bright = Math.min(1, S.bright + dist(ox, oy, S.lx, S.ly) / tune.brightDrag); S.walk += dt; if (S.walk > 0.75 && d > 40) { S.walk = 0; sfx('step'); } }
       ROOM_THINGS.forEach(([k, x, y]) => { if (!S.seen[k] && dist(x, y, S.lx, S.ly) < 150) { S.seen[k] = true; S.n++; events.push({ type: 'seen', name: k }); if (k === 'photo') sfx('chime', 293.7); } });
-      if ((S.n >= ROOM_THINGS.length && S.mt > 5) || S.mt > tune.roomTime) { S.end = (S.end || 0) + dt; if (S.end > 2) startTrans('nightbed', 'fade'); }
+      if (S.m === 'lamp' && S.bright >= tune.brightNeed && dist(S.lx, S.ly, TABLE_LAMP[0], TABLE_LAMP[1]) < tune.lightReach) { mode(S, 'lit'); sfx('match'); events.push({ type: 'tableLamp' }); }
+      if (S.m === 'lit') {
+        S.table = near01(S.mt, 0, 0.9); S.pop = near01(S.mt, 0.9, 1.5);
+        if (S.mt > 0.9 && !S.popped) { S.popped = true; sfx('creak'); }
+        if (S.mt > tune.popTime) startTrans('drawer', 'fade');
+      }
     }
   },
-  nightbed(dt, D) { if (D.t > 0.5 && !D.done.sigh) { D.done.sigh = true; sfx('creak'); } if (D.t >= tune.nightbedTime) startTrans('drawer', 'slide'); },
+  nightbed(dt, D) { if (D.t > 0.5 && !D.done.sigh) { D.done.sigh = true; sfx('creak'); } if (D.t >= tune.nightbedTime) startTrans('sleep', 'match'); }, // to bed, after the drawer and the memory
   // D1.9 and D1.10: the diary that will not open, the horse that can be held.
   drawer(dt, D, once) {
     const S = sub('drawer'); S.mt += dt;
@@ -277,22 +303,32 @@ const DAY1 = {
     const pull = ptr.down ? dist(ptr.x, ptr.y, ptr.sx, ptr.sy) : down.has('Space') ? Math.min(300, (S.kp = (S.kp || 0) + dt * 260)) : (S.kp = 0);
     if (S.m === 'diary') { if (act() && D.t > 0.6) mode(S, 'lift'); }
     else if (S.m === 'lift') { S.lift = near01(S.mt, 0, 1); if (S.mt > 1.5) mode(S, 'open'); }
-    else if (S.m === 'open') { // it opens a little, and his other hand comes down on it
-      S.over = pull > 60 ? S.over + dt : Math.max(0, S.over - dt);
+    else if (S.m === 'open') { // dragged, it opens a little, and his right hand comes down on it hard; a click puts it back
+      if (ptr.down) { if (!S.dn) { S.dn = true; S.dT = 0; S.mv = 0; } S.dT += dt; S.mv = Math.max(S.mv, dist(ptr.x, ptr.y, ptr.sx, ptr.sy)); }
+      else if (S.dn) { S.dn = false; if (S.mv < tune.clickMove && S.tries > 0) { mode(S, 'back'); sfx('pat'); return; } }
+      if (pressed('Enter') && S.tries > 0) { mode(S, 'back'); sfx('pat'); return; }
+      const dragging = S.dn ? S.mv >= tune.clickMove : down.has('Space');
+      S.over = dragging ? S.over + dt : Math.max(0, S.over - dt * 2); // the cover gives for a moment under any drag, then his hand comes down
       const push = clamp(S.over / tune.diaryGive, 0, 1);
       S.press += (push - S.press) * Math.min(1, dt * 5);
-      const want = (1 - Math.exp(-pull / 170)) * (1 - near01(push, 0.55, 1));
-      S.open += (want - S.open) * Math.min(1, dt * 5);
-      if (push >= 1 && S.open < 0.05) { S.tries++; S.over = 0; sfx('thudSoft'); mode(S, S.tries >= (isDay2() ? tune.day2Tries : tune.diaryTries) ? 'rest' : 'shut'); }
-    } else if (S.m === 'shut') { S.open *= 0.8; S.press += ((ptr.down || down.has('Space') ? 1 : 0) - S.press) * Math.min(1, dt * 3); if (!held() && S.mt > 0.7) { S.kp = 0; mode(S, 'open'); } }
-    else if (S.m === 'rest') { S.open = 0; S.press += (1 - S.press) * Math.min(1, dt * 4); if (S.mt > 1 && act()) { mode(S, 'back'); sfx('pat'); } }
+      const want = dragging ? tune.diaryOpen * clamp(0.35 + pull / tune.diaryPull, 0, 1) * (1 - near01(push, 0.55, 1)) : 0;
+      S.open += (want - S.open) * Math.min(1, dt * 10); // the cover follows the drag at once
+      if (push >= 1 && S.open < 0.05) { S.tries++; S.over = 0; S.hold = 0; sfx('thudSoft'); mode(S, 'shut'); }
+    } else if (S.m === 'shut') { // he holds it shut, hard, then his hand goes back to where it was
+      S.open *= 0.8; S.hold += dt;
+      S.press = S.hold < tune.pressHold ? 1 : 1 - ease(clamp((S.hold - tune.pressHold) / 0.7, 0, 1));
+      if (S.hold > tune.pressHold + 0.75) { S.kp = 0; S.dn = !!ptr.down; S.mv = S.dn ? 99 : 0; mode(S, 'open'); } // a drag still held through it keeps counting as a drag
+    }
     else if (S.m === 'back') { S.press *= 0.9; S.lift = 1 - near01(S.mt, 0.1, 1.3); if (S.mt > 1.6) mode(S, isDay2() ? 'box' : 'horse'); }
     else if (S.m === 'box') { if (act()) { mode(S, 'takebox'); sfx('pluck'); } }
     else if (S.m === 'takebox') { S.lift = near01(S.mt, 0, 1.1); if (S.mt > 1.3) mode(S, 'wind'); }
     else if (S.m === 'wind') { // the key clicks round; nothing else is asked
       const d = dragged(dt), was = Math.floor(S.wind * 22); S.turning = d > 1; S.wind = Math.min(1, S.wind + d / tune.windDrag); if (Math.floor(S.wind * 22) !== was) sfx('ratchet');
-      if (S.wind >= 1) { mode(S, 'play'); sfx('creak'); music('boxNote', 74, 1, tune.musicVol); }
-    } else if (S.m === 'play') { if (S.mt > 1.5) startTrans('wedding', 'match'); }
+      if (S.wind >= 1) { mode(S, 'play'); sfx('creak'); S.wi = 0; S.wnt = 0.25; }
+    } else if (S.m === 'play') { // the tune plays here first; the light comes up; the wedding carries the same tune on
+      S.wnt -= dt; if (S.wnt <= 0) { const [m, b] = WALTZ[S.wi % WALTZ.length]; S.wi++; S.wnt += b * 0.4; music('boxNote', m, b * 0.4, tune.musicVol * 1.1); }
+      if (S.mt > tune.boxLead + tune.boxBloom) startTrans('wedding', 'match');
+    }
     else if (S.m === 'still') { S.lift = 1; if (D.t > tune.stillTime) startDay3(); }
     else if (S.m === 'horse') { if (act()) { mode(S, 'take'); sfx('pluck'); } }
     else if (S.m === 'take') { S.lift = near01(S.mt, 0, 1.1); if (S.mt > 1.3) mode(S, 'hug'); }
@@ -304,7 +340,6 @@ const DAY1 = {
   },
   memory(dt, D, once) {
     const S = sub('memory'); S.mt += dt; S.warm = Math.min(1, S.warm + dt * 0.3);
-    if (D.t > 1) once('warm1', () => music('warm', 1, tune.musicVol));
     if (S.m === 'come') { if (S.mt > 3.4) mode(S, 'offer'); }
     else if (S.m === 'offer') { if (act() && S.mt > 0.2) { mode(S, 'give'); sfx('giggle'); } }
     else if (S.m === 'give') { S.give = near01(S.mt, 0, 1.1); if (S.mt > 2.2) mode(S, 'play'); }
@@ -313,12 +348,12 @@ const DAY1 = {
       if (S.m === 'play' && pressed('Space')) S.vr += S.rock >= 0 ? -5 : 5;
       S.vr += ((pull ? (pull - S.rock) * 60 : -S.rock * 26) - S.vr * (pull ? 7 : 0.55)) * dt; S.rock = clamp(S.rock + S.vr * dt, -1, 1);
       const side = S.rock > 0.3 ? 1 : S.rock < -0.3 ? -1 : 0;
-      if (side && side !== S.side) { S.side = side; if (S.m === 'play') { S.swings++; music('warmNote', S.swings); if (S.swings % 4 === 2) sfx('giggle'); } }
-      if (S.m === 'play' && S.swings >= tune.swings) { mode(S, 'glow'); music('warm', 2, tune.musicVol); }
-      if (S.m === 'glow' && S.mt > tune.glowTime) startTrans('sleep', 'fade');
+      if (side && side !== S.side) { S.side = side; if (S.m === 'play') { S.swings++; music('marySwing', S.swings - 1); if (S.swings % 4 === 2) sfx('giggle'); } }
+      if (S.m === 'play' && S.swings >= tune.swings) { mode(S, 'glow'); sfx('giggle'); }
+      if (S.m === 'glow' && S.mt > tune.glowTime) startTrans('nightbed', 'fade');
     }
   },
-  sleep(dt, D, once) { if (D.t > 0.6) once('themeSleep', () => music('theme', tune.musicVol * 0.5)); if (D.t > tune.sleepTime * 0.6) once('lampOut', () => sfx('puff')); if (D.t >= tune.sleepTime) startTrans('dawn', 'fade'); },
+  sleep(dt, D, once) { if (D.t > tune.sleepTime * 0.6) once('lampOut', () => sfx('puff')); if (D.t >= tune.sleepTime) startTrans('dawn', 'fade'); },
 };
 
 // ---- Small panels laid over a frame ------------------------------------------------------------
@@ -328,8 +363,6 @@ const DAY1_INSERT = {
     const show = (name, a) => { if (a <= 0) return; c.save(); c.globalAlpha = a; drawFramed(c, name, S.mt, { x: r.x + r.w - 462, y: r.y + r.h - 322 + (1 - a) * 18, w: 430, h: 290 }); c.restore(); };
     if (S.m === 'match') show('matchbox', near01(S.mt, 0, 0.4));
     else if (S.m === 'light') show('matchbox', 1 - near01(S.mt, 1.1, 1.5));
-    else if (S.m === 'grind') show('butt', near01(S.mt, 0, 0.4));
-    else if (S.m === 'done' && !isDay2()) show('butt', 1 - near01(S.mt, 0.7, 1.1));
   },
   tavern(c, D, r) {
     const S = sub('tavern'); if (S.m !== 'cloth') return;
@@ -341,7 +374,8 @@ const DAY1_INSERT = {
 // ---- Drawing --------------------------------------------------------------------------------------
 const SMOKE_AT = [676, 448], HORSE_AT = [676, 596];
 const FOG_W = 30, FOG_H = 18, PANE = { x: 350, y: 110, w: 580, h: 350 };
-const ROOM_THINGS = [['photo', 330, 420], ['hearth', 610, 440], ['chair', 930, 440]];
+const ROOM_THINGS = [['photo', 300, 420], ['hearth', 610, 440], ['chair', 930, 440]];
+const TABLE_LAMP = [404, 420]; // the oil lamp on the keepsake table, by the photograph
 let FOGC = null;
 
 Object.assign(DAY_DRAW, {
@@ -355,8 +389,9 @@ Object.assign(DAY_DRAW, {
   bench(c) { drawCarve(c); },
   leave(c, t) {
     const S = sub('leave'), GY = 610, drop = ease(S.sign), d2 = isDay2(), lamp = d2 ? 1 - near01(t, tune.lampOutAt, tune.lampOutAt + 1.2) : 1;
-    const close = S.m === 'look' ? near01(S.mt, 0.4, tune.leaveLook) : 1;
-    c.save(); camApply(c, lerp(640, 700, close), lerp(360, 440, close), lerp(1, 1.3, close), W);
+    const wEnd = 0.3 + tune.leaveWalk, walk = S.m === 'look' ? near01(S.mt, 0.3, wEnd) : 1, close = S.m === 'look' ? near01(S.mt - wEnd, 0.4, tune.leaveLook) : 1;
+    const doorOpen = S.m === 'look' ? Math.min(near01(S.mt, 0, 0.35), 1 - near01(S.mt, 0.3 + tune.leaveWalk * 0.45, 0.3 + tune.leaveWalk * 0.45 + 0.8)) : 0;
+    c.save(); camApply(c, lerp(640, 700, close), lerp(360, 440, close) + (S.m === 'drop' ? 120 * ease(S.fall || 0) : 0), lerp(1, 1.3, close), W);
     layer(c, c => {
       c.fillStyle = lin(c, 0, 0, 0, GY, null, '#39435a', '#8a8496'); c.fillRect(0, 0, W, H);
       for (let i = 0; i < 7; i++) pg(c, [[i * 200 - 60, 240], [i * 200 + 50, 120 + (i % 3) * 24], [i * 200 + 160, 240], [i * 200 + 160, 400], [i * 200 - 60, 400]], '#4a4e60');
@@ -394,9 +429,17 @@ Object.assign(DAY_DRAW, {
       const x = 760 + t * 92 - lag; if (x > W + 120 || x < 730) return; if (i === 0) warmLight(c, x + 20, 540, 230, 0.4);
       person(c, { x, y: 636, h: 222, f: 1, ph: t * 5.4 + i, moving: 1, face: false, hat, t, col: { coat, legs: '#4a382c', skin: '#e2ad88', hair: '#3f2a1e', hat: '#4a3020' } });
     });
-    // John, at the door, his back to all of it
-    const jx = 640, jy = 664; person(c, { x: jx, y: jy, h: 262, f: 1, ph: 0, col: johnCol(tune.lonelyLeave), face: true, moustache: true, stoop: tune.johnStoop + (S.m === 'grind' ? 0.1 : 0) });
-    if (S.ember > 0 && S.m !== 'grind' && S.m !== 'done') {
+    if (doorOpen > 0) { // the workshop door stands open behind him a moment, its lamplight on the snow
+      rr(c, 724, 304, 112, GY - 304, 2, '#e9a85a'); warmLight(c, 780, GY - 60, 200, 0.4 * doorOpen);
+      pg(c, [[724, 304], [724 + 112 * (1 - doorOpen), 304 + 14 * doorOpen], [724 + 112 * (1 - doorOpen), GY - 10 * doorOpen], [724, GY]], '#262a38');
+    }
+    // John comes out of the door and walks to where he stops, his back to all of it
+    const we = ease(walk), jx = lerp(782, 640, we), jy = lerp(618, 664, we), moving = walk > 0 && walk < 1;
+    person(c, { x: jx, y: jy, h: lerp(222, 262, we), f: moving || walk === 0 ? -1 : 1, ph: walk * tune.leaveWalk * 5.2, moving, col: johnCol(tune.johnGrey), face: true, moustache: true, stoop: tune.johnStoop + (S.m === 'grind' ? 0.1 : 0) });
+    if (S.m === 'drop') { // the butt drops from his fingers and lands, still glowing, by his boot
+      const f = S.fall || 0, x = lerp(SMOKE_AT[0] + 14, jx + 34, f), y = lerp(SMOKE_AT[1] + 2, jy - 4, f * f) - Math.sin(Math.min(1, (S.mt - 0.9) / 0.3) * Math.PI) * (f >= 1 ? 6 : 0);
+      c.save(); c.translate(x, y); c.rotate(f * 5); ln(c, -7, 0, 7, 0, 4, '#efe9dc'); c.restore(); fe(c, x + 7, y, 3, 3, '#ff7a34'); warmLight(c, x, y, 30, 0.4, '255,140,60');
+    } else if (S.ember > 0 && S.m !== 'done') {
       const [x, y] = SMOKE_AT; ln(c, x - 6, y, x - 6 + 24 * S.cig, y + 2, 4, '#efe9dc'); const e = 0.5 + S.pull * 0.5; fe(c, x - 5 + 24 * S.cig, y + 2, 3.4, 3.4, `rgb(255,${120 + S.pull * 90 | 0},60)`);
       c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = rad(c, x + 14, y, 2, 60 * e, [[0, `rgba(255,140,60,${0.5 * e})`], [1, 'rgba(255,140,60,0)']]); c.fillRect(x - 60, y - 70, 150, 140); c.restore();
     }
@@ -416,37 +459,37 @@ Object.assign(DAY_DRAW, {
     else invite(c, x, y, 90);
     softVignette(c, 0.3);
   },
-  butt(c, t) {
-    const S = sub('leave'), off = Math.sin(S.gx) * 26 * (S.grind < 1 ? 1 : 0), dn = near01(S.mt, 0, 0.5);
-    cobbles(c, 20, '#7c8494', 0.5); lonely(c, tune.lonelyWalk * 0.6);
-    ln(c, 634, 384, 662, 378, 9, '#e9e2d4'); const a = 1 - S.grind; fe(c, 665, 377, 5, 5, mixc('#3a3433', '#ff7a34', a)); if (a > 0) invite(c, 665, 377, 80 * a + 10, '255,130,60');
-    for (let i = 0; i < 8; i++) if (S.grind > i / 8) fe(c, 625 + hash(i, 9) * 60, 372 + hash(i, 8) * 26, 3, 2, '#3c3836');
-    const sunk = S.m === 'done' ? -near01(S.mt, 0.2, 0.9) * 120 : 0;
-    c.save(); c.translate(650 + off, lerp(560, 452, dn) - sunk); c.rotate(Math.sin(S.gx) * 0.22); boot(c, 0, 0, 1.15, '#352c27', '#3e3a37'); c.restore();
-    coolGrade(c, 0.4); softVignette(c, 0.35);
-  },
   walk(c, t) {
-    const S = sub('walk'), k = ease(clamp(S.way / tune.walkTime, 0, 1));
-    c.save(); c.translate(0, S.lift);
-    cobbles(c, S.d, mixc('#6f7684', '#626c80', k), 0.34); lonely(c, tune.lonelyWalk);
+    const S = sub('walk'), k = ease(clamp(S.way / tune.walkTime, 0, 1)), sh = S.shift, sn = S.snow;
+    c.save(); c.translate(-sh * 150, S.lift); // the view drifts a little left to make room for her
+    cobbles(c, S.d, mixc(mixc('#6f7684', '#626c80', k), '#626c80', sh), lerp(0.34, 0.62, sh));
+    if (sn > 0) { c.fillStyle = `rgba(222,229,238,${0.95 * sn})`; c.fillRect(-20, -300, W + 340, H + 340); for (let i = 0; i < 14; i++) fe(c, ((i * 211) % 1300) + 40, ((i * 97 + S.d * 1) % 760) - 20, 90, 12, `rgba(176,187,204,${0.45 * sn})`); } // the cobbles go under snow
+    lonely(c, tune.lonelyWalk);
     // the world he does not look at: lit doorways, other people's legs, just above the frame
-    rr(c, -20, -300, W + 40, 262, 0, '#4a4440'); rr(c, -20, -44, W + 40, 16, 2, '#8e95a3');
+    rr(c, -20, -300, W + 340, 262, 0, '#4a4440'); rr(c, -20, -44, W + 340, 16, 2, '#8e95a3');
     [[190, 1], [560, 0], [980, 1]].forEach(([x, w]) => { rr(c, x, -210, 120, 170, 3, w ? '#f0bd6e' : '#2e2b2b'); c.fillStyle = rad(c, x + 60, -30, 10, 170, [[0, `rgba(255,200,120,${w * 0.35})`], [1, 'rgba(255,200,120,0)']]); c.fillRect(x - 120, -40, 360, 190); });
     for (let i = 0; i < 4; i++) { const v = i % 2 ? 70 : -56, x = ((i * 370 + state.t * v) % 1600 + 1600) % 1600 - 160, sw = Math.sin(state.t * 5 + i) * 18; const q = ['#8c4a3a', '#a8703c', '#6f5a3c', '#9a5a46'][i]; band(c, [[x, -230], [x + sw, -20]], [30, 22], q); band(c, [[x + 30, -230], [x + 30 - sw, -16]], [30, 22], shadeC(q)); }
+    if (S.m === 'grind') { // the butt where it fell, ground into the stones a little more with every drag
+      const a = 1 - S.grind; ln(c, 634, 384, 662, 378, 9, mixc('#e9e2d4', '#6f6a66', S.grind)); fe(c, 665, 377, 5, 5, mixc('#3a3433', '#ff7a34', a)); if (a > 0 && S.mt > 0.5) invite(c, 665, 377, 80 * a + 10, '255,130,60');
+      for (let i = 0; i < 8; i++) if (S.grind > i / 8) fe(c, 625 + hash(i, 9) * 60, 372 + hash(i, 8) * 26, 3, 2, '#3c3836');
+    }
     c.restore();
-    const b = i => 470 + Math.sin(S.ph + i * Math.PI) * 92;
-    boot(c, 590, b(0), 1.1, '#3a2f29', '#4b4642'); boot(c, 694, b(1), 1.1, '#3a2f29', '#4b4642');
-    if (!S.way) invite(c, 642, 440, 190);
-    warmLight(c, 640, -60 + S.lift, 420, 0.4); // what he would see if he looked up
-    coolGrade(c, 0.4); nightGrade(c, 0.35); snowfall(c, 50, 60, 0.6); softVignette(c, 0.55);
-  },
-  feet(c, t) {
-    const S = sub('feet'), sw = Math.sin(S.ph) * 92;
-    cobbles(c, S.d, '#626c80', 0.62);
-    boot(c, 566, 448 + sw, 0.92, '#23252d', null); boot(c, 646, 448 - sw, 0.92, '#23252d', null);
-    inked(() => pg(c, [[480, 800], [500, 560 + sw * 0.16], [560, 520 + sw * 0.1], [650, 524 - sw * 0.1], [716, 566 - sw * 0.16], [740, 800]], '#3a3f4b', { round: 26 })); // her hem
-    const q = Math.sin(S.ph * 2) * 46; boot(c, 806, 566 + q, 0.52, '#4d4038', '#59606e'); boot(c, 852, 566 - q, 0.52, '#4d4038', '#59606e');
-    coolGrade(c, 0.5); nightGrade(c, 0.3); snowfall(c, 110, 70, 0.85); softVignette(c, 0.6);
+    // his boots; while the memory comes they shrink into a small boy's, and her boots and hem come up beside them
+    const g = S.m === 'grind' ? 1 : 0, off = g ? Math.sin(S.gx) * 26 * (S.grind < 1 ? 1 : 0) : 0;
+    const bs = lerp(1.1, 0.56, sh), bx = lerp(642, 820, sh), sway = lerp(92, 50, sh), by = lerp(470, 540, sh);
+    const b = i => by + Math.sin(S.ph + i * Math.PI) * sway;
+    const bcol = mixc('#3a2f29', '#4d4038', sh), tcol = mixc('#4b4642', '#59606e', sh);
+    if (g) { boot(c, 590, 520, 1.1, bcol, tcol); c.save(); c.translate(694 + off, lerp(560, 452, near01(S.mt, 0, 0.5))); c.rotate(Math.sin(S.gx) * 0.22); boot(c, 0, 0, 1.1, bcol, tcol); c.restore(); }
+    else { boot(c, bx - 52 * bs / 1.1, b(0), bs, bcol, tcol); boot(c, bx + 52 * bs / 1.1, b(1), bs, bcol, tcol); }
+    if (sh > 0) { // hers, rising from the bottom of the frame
+      const rise = (1 - sh) * 420, swm = Math.sin(S.ph * 0.5) * 92 * sh;
+      boot(c, 496, 448 + swm + rise, 0.92, '#23252d', null); boot(c, 576, 448 - swm + rise, 0.92, '#23252d', null);
+      inked(() => pg(c, [[410, 800 + rise], [430, 560 + swm * 0.16 + rise], [490, 520 + swm * 0.1 + rise], [580, 524 - swm * 0.1 + rise], [646, 566 - swm * 0.16 + rise], [670, 800 + rise]], '#3a3f4b', { round: 26 }));
+    }
+    if (S.m === 'walk' && !S.way) invite(c, 642, 440, 190);
+    if (S.m === 'mother' && S.snowT < 0.2 && !held()) invite(c, 640, 440, 190);
+    warmLight(c, 640, -60 + S.lift, 420, 0.4 * (1 - sh)); // what he would see if he looked up
+    coolGrade(c, lerp(0.4, 0.5, sh)); nightGrade(c, lerp(0.35, 0.3, sh)); snowfall(c, lerp(50, 110, sh), lerp(60, 70, sh), lerp(0.6, 0.85, sh)); softVignette(c, lerp(0.55, 0.6, sh));
   },
   yard(c, t) {
     const S = sub('yard'), GY = 640, f = S.far;
@@ -485,7 +528,8 @@ Object.assign(DAY_DRAW, {
     coolGrade(c, 0.45); snowfall(c, 70, 50, 0.8); softVignette(c, 0.5);
   },
   window(c, t) {
-    const S = sub('window'), q = S.round, P = PANE, spring = q === 1, late = q === 2;
+    const S = sub('window'), q = S.round, P = PANE, spring = q === 1, late = q === 2, wz = tune.windowZoom;
+    c.save(); c.translate(640, 360); c.scale(wz, wz); c.translate(-640, -330); // close on the window
     c.fillStyle = lin(c, 0, 0, 0, H, null, '#3b4352', '#2a303c'); c.fillRect(0, 0, W, H);
     for (let y = 60; y < H; y += 44) ln(c, 200, y, 1080, y, 1.5, 'rgba(20,24,32,0.3)');
     lonely(c, tune.lonelyWindow);
@@ -514,15 +558,14 @@ Object.assign(DAY_DRAW, {
     c.strokeStyle = '#1f242e'; c.lineWidth = 14; c.strokeRect(P.x, P.y, P.w, P.h); ln(c, P.x + P.w / 2, P.y, P.x + P.w / 2, P.y + P.h, 9, '#1f242e'); ln(c, P.x, P.y + P.h * 0.42, P.x + P.w, P.y + P.h * 0.42, 9, '#1f242e');
     rr(c, P.x - 26, P.y + P.h + 6, P.w + 52, 20, 4, '#4b5464');
     if (S.m === 'fogged' && S.cleared < 0.06) invite(c, 640, 290, 150, '235,240,250');
-    // the boy, from behind, at the sill; a little taller each time
-    const bow = S.m === 'bow' ? near01(S.mt, 0.4, 1.8) : 0, by = 566 - q * 14 + bow * 20;
-    const wiping = S.m === 'fogged' && ptr.down && ptr.x > P.x && ptr.x < P.x + P.w && ptr.y > P.y && ptr.y < P.y + P.h;
+    // the boy, from behind, his head just over the sill so he can see out; a little taller each time
+    const bow = S.m === 'bow' ? near01(S.mt, 0.4, 1.8) : 0, by = tune.boyY - q * 14 + bow * 20;
     inked(() => {
-      if (wiping) { band(c, [[700, by + 90], [lerp(700, ptr.x, 0.5) + 50, lerp(by + 70, ptr.y, 0.5) + 30], [ptr.x + 8, ptr.y + 26]], [44, 36, 24], '#5d6676'); fe(c, ptr.x, ptr.y + 10, 17, 18, '#cfa794'); }
       pg(c, [[556, 760], [570, by + 64], [616, by + 48], [664, by + 48], [710, by + 64], [724, 760]], '#5d6676');
       rr(c, 618, by + 40, 44, 34, 10, '#c9a08c'); fe(c, 640, by, 58, 60, '#6b4f39'); fe(c, 584, by + 12, 8, 13, '#c9a08c'); fe(c, 696, by + 12, 8, 13, '#c9a08c');
     });
     lonely(c, tune.lonelyWindow, { pocket: [640, by + 60, 210, 210] });
+    c.restore();
     coolGrade(c, spring ? 0.15 : 0.35); softVignette(c, 0.5);
   },
   tavern(c, t) {
@@ -541,26 +584,31 @@ Object.assign(DAY_DRAW, {
         if (i % 2 === 0) { const mx = x + side * 44, my = y - 120 - b * 1.6; band(c, [[x + side * 4, y - 78], [x + side * 34, y - 66], [mx + 10, my + 18]], [22, 19, 15], coat); fe(c, mx + 11, my + 16, 10, 9, '#f0bf98'); rr(c, mx, my, 24, 30, 4, '#e6b552'); rr(c, mx, my - 6, 24, 10, 5, '#fff3d6'); }
       }
     }, tune.dofBlur * 1.1);
-    // The room is one warm colour, all of them in it together. John sits in a cold he brought himself, and every
-    // drink pushes the warmth further off.
-    const far = clamp((S.drinks + S.sip * 0.5) / (tune.drinks + 1), 0, 1), reach = lerp(tune.tavernPocketA, tune.tavernPocketB, ease(far));
-    const cold = mixc(HAND, '#98a2ba', tune.lonelyTavern * 0.8), sleeve = mixc('#5a4b3f', '#3d4660', tune.lonelyTavern);
-    lonely(c, tune.lonelyTavern * 0.2 * far);
-    const g = c.createRadialGradient(640, 420, 60, 640, 420, reach); g.addColorStop(0, 'rgba(22,28,44,0.8)'); g.addColorStop(0.55, 'rgba(22,28,44,0.5)'); g.addColorStop(1, 'rgba(22,28,44,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 720); // the dark he carries with him
-    c.save(); inked(() => johnFront(c, 640, jy, 640, S.sip > 0.3 || S.m === 'choke' && S.mt > 0.7 || (state.t % 4.4) < 0.14 ? 1 : 0)); c.restore();
+    // The whole room goes to black and white; the crowd behind him a darker grey than John himself.
+    c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgba(60,60,66,${tune.tavernCrowdDark})`; c.fillRect(-20, -40, W + 40, 600); c.restore();
+    const cold = HAND, sleeve = SLEEVE;
+    // the cough: his hand comes up over his mouth, his whole body shakes with it, his eyes screw shut; the view stays still
+    const cg = state.cough && S.m === 'choke' ? state.cough : null, cu = cg ? cg.t / cg.dur : 0, cup = cg ? Math.min(clamp(cu / 0.16, 0, 1), clamp((1 - cu) / 0.14, 0, 1)) : 0;
+    const shk = cg ? cup * Math.max(0, Math.sin(cg.t * 13)) : 0, bx = cg ? Math.sin(cg.t * 31) * 3 * cup : 0, by = shk * 9;
+    c.save(); c.translate(bx, by); inked(() => johnFront(c, 640, jy, 640, S.sip > 0.3 || (state.t % 4.4) < 0.14 ? 1 : 0, 0, cup)); c.restore();
     pg(c, [[-40, 530], [W + 40, 530], [W + 40, 1100], [-40, 1100]], '#4a3022'); rr(c, -40, 526, W + 80, 14, 3, '#6b4630'); for (let i = 0; i < 6; i++) ln(c, i * 260 - 40, 548, i * 270 - 90, 1100, 2, 'rgba(25,14,8,0.4)');
     const bottle = (x, y, r, col) => { c.save(); c.translate(x, y); c.rotate(r); inked(() => { rr(c, -17, -78, 34, 80, 9, col); rr(c, -7, -118, 14, 46, 4, col); rr(c, -14, -52, 28, 26, 2, '#cdbb95'); }); fe(c, -9, -60, 3, 14, 'rgba(255,255,255,0.25)'); c.restore(); };
     bottle(300, 590, 0, '#4d5b45'); bottle(364, 572, 0, '#5a4632'); bottle(430, 640, -1.42, '#4d5b45'); bottle(900, 586, 0, '#3f4f52'); bottle(966, 606, 0, '#4d5b45'); bottle(1010, 666, 1.5, '#5a4632');
     // his hands and the glass
     const gx = lerp(716, 654, S.sip), gy = lerp(606, jy + 62, S.sip);
-    inked(() => { band(c, [[536, 470], [500, 560], [566, 604]], [52, 46, 36], SLEEVE); fe(c, 584, 608, 22, 16, HAND); });
-    lonely(c, tune.lonelyTavern, { pocket: [640, 430, reach, reach * 0.85] });
+    if (cup <= 0) inked(() => { band(c, [[536, 470], [500, 560], [566, 604]], [52, 46, 36], SLEEVE); fe(c, 584, 608, 22, 16, HAND); });
     const glass = () => inked(() => { pg(c, [[gx - 17, gy - 34], [gx + 17, gy - 34], [gx + 13, gy + 8], [gx - 13, gy + 8]], 'rgba(214,224,232,0.5)'); pg(c, [[gx - 15, gy - 20 + S.sip * 6], [gx + 15, gy - 20 + S.sip * 6], [gx + 12, gy + 6], [gx - 12, gy + 6]], '#b5722e'); });
     if (S.m !== 'after') warmLight(c, gx, gy - 8, 90, 0.35, '255,160,70'); // the drink is the only warm thing within his reach
     glass(); inked(() => { const ex = lerp(792, 806, S.sip), ey = lerp(562, 520, S.sip); band(c, [[738, 440], [ex, ey]], [54, 46], sleeve); band(c, [[ex + 4, ey + 6], [gx + 30, gy - 2]], [46, 34], sleeve); LOOK.ink = false; fe(c, ex, ey, 24, 24, sleeve); LOOK.ink = true; fe(c, gx + 16, gy - 8, 20, 17, cold); for (let i = 0; i < 3; i++) fe(c, gx - 2, gy - 18 + i * 11, 12, 5.5, cold); });
+    if (cup > 0) { // his left hand, a loose fist over his mouth
+      const hx = lerp(584, 632, ease(cup)) + bx, hy = lerp(608, jy + 74, ease(cup)) + by;
+      inked(() => band(c, [[536 + bx, 470 + by], [lerp(500, 556, cup) + bx, lerp(560, 520, cup) + by], [hx - 18, hy + 34]], [52, 46, 36], SLEEVE));
+      hand(c, hx, hy, 1.1, -Math.PI / 2 + 0.35, HAND, SLEEVE, { cuff: CUFF, curl: 0.85 });
+    }
     if (S.m === 'glass') invite(c, gx, gy - 14, 80);
     if (!isDay2() && S.drinks > tune.drinks - 1 && (S.m === 'glass' || S.m === 'sip' || S.m === 'after')) inked(() => { rr(c, 440, 596, 70, 34, 6, '#e4e0d8'); ln(c, 446, 613, 504, 613, 1.5, '#b9b3a8'); }); // the handkerchief, folded, clean side up
     c.restore();
+    c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${tune.tavernGrey})`; c.fillRect(0, 0, W, H); c.restore();
     softVignette(c, 0.45); if (S.dim) { c.fillStyle = `rgba(8,9,14,${S.dim * 0.8})`; c.fillRect(0, 0, W, H); }
   },
   cloth(c, t) { // the handkerchief: her tulip in the corner, his blood beside it
@@ -584,31 +632,38 @@ Object.assign(DAY_DRAW, {
     c.save(); camApply(c, 640, 380, 1 + 0.06 * k, W);
     c.fillStyle = lin(c, 0, 0, 0, GY, null, '#161c2c', '#36405a'); c.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) fe(c, hash(i, 21) * W, hash(i, 22) * 260, 1.4, 1.4, 'rgba(230,236,250,0.6)');
     const homes = [[40, 230], [1010, 250]];
-    homes.forEach(([x, w]) => { rr(c, x, 330, w, 280, 2, '#252c3e'); pg(c, [[x - 14, 334], [x + w / 2, 250], [x + w + 14, 334]], '#c3cbdc'); }); // the neighbours
-    rr(c, 440, 200, 400, GY - 200, 2, '#4a2f30'); for (let y = 214; y < GY; y += 18) ln(c, 442, y, 838, y, 1, 'rgba(20,12,14,0.35)');
-    pg(c, [[410, 214], [520, 78], [770, 92], [872, 206]], '#2b2430'); pg(c, [[508, 92], [520, 76], [770, 90], [784, 104], [700, 112], [600, 100]], '#cfd6e4'); rr(c, 700, 40, 44, 78, 2, '#3a2629'); rr(c, 694, 32, 56, 14, 4, '#dfe5f0');
-    [[478, 250], [616, 250], [752, 250], [478, 410], [752, 410]].forEach(([x, y]) => { rr(c, x, y, 62, 84, 3, '#1c1b26'); pg(c, [[x + 4, y + 4], [x + 30, y + 4], [x + 22, y + 80], [x + 4, y + 80]], '#37323f'); pg(c, [[x + 58, y + 4], [x + 32, y + 4], [x + 40, y + 80], [x + 58, y + 80]], '#37323f'); rr(c, x - 4, y + 84, 70, 8, 2, '#c3cbdc'); });
+    homes.forEach(([x, w]) => { rr(c, x, 170, w, 440, 2, '#252c3e'); pg(c, [[x - 14, 174], [x + w / 2, 84], [x + w + 14, 174]], '#c3cbdc'); ln(c, x, 330, x + w, 330, 3, '#1c2232'); }); // the neighbours: two storeys
+    rr(c, 440, 360, 400, GY - 360, 2, '#4a2f30'); for (let y = 374; y < GY; y += 18) ln(c, 442, y, 838, y, 1, 'rgba(20,12,14,0.35)'); // his: one storey, low between them
+    pg(c, [[410, 374], [520, 250], [770, 262], [872, 366]], '#2b2430'); pg(c, [[508, 264], [520, 248], [770, 262], [784, 276], [700, 284], [600, 272]], '#cfd6e4'); rr(c, 700, 212, 44, 78, 2, '#3a2629'); rr(c, 694, 204, 56, 14, 4, '#dfe5f0');
+    [[478, 410], [752, 410]].forEach(([x, y]) => { rr(c, x, y, 62, 84, 3, '#1c1b26'); pg(c, [[x + 4, y + 4], [x + 30, y + 4], [x + 22, y + 80], [x + 4, y + 80]], '#37323f'); pg(c, [[x + 58, y + 4], [x + 32, y + 4], [x + 40, y + 80], [x + 58, y + 80]], '#37323f'); rr(c, x - 4, y + 84, 70, 8, 2, '#c3cbdc'); });
     rr(c, 606, 420, 82, GY - 420, 4, '#1d1517'); fe(c, 674, 520, 4, 4, '#8d7a4a');
     pg(c, [[-20, GY - 8], [W + 20, GY - 8], [W + 20, H + 20], [-20, H + 20]], '#7f8aa5'); pg(c, [[612, GY - 6], [682, GY - 6], [770, H + 20], [520, H + 20]], '#626c86');
     lonely(c, tune.lonelyHouse); // his house gives no light; theirs do
-    homes.forEach(([x]) => [0, 1].forEach(i => { const wx = x + 40 + i * 96; rr(c, wx, 400, 46, 56, 3, '#ffc56a'); ln(c, wx + 23, 402, wx + 23, 454, 3, '#7a4f2c'); warmLight(c, wx + 23, 428, 130, 0.5); }));
+    homes.forEach(([x], h) => [0, 1].forEach(i => { const wx = x + 40 + i * 96; rr(c, wx, 400, 46, 56, 3, '#ffc56a'); ln(c, wx + 23, 402, wx + 23, 454, 3, '#7a4f2c'); warmLight(c, wx + 23, 428, 130, 0.5);
+      const up = (i + h) % 2 === 0; rr(c, wx, 230, 46, 56, 3, up ? '#ffc56a' : '#1c1b26'); if (up) { ln(c, wx + 23, 232, wx + 23, 284, 3, '#7a4f2c'); warmLight(c, wx + 23, 258, 110, 0.4); } }));
     homes.forEach(([x, w]) => { c.save(); c.globalCompositeOperation = 'lighter'; pg(c, [[x + 30, GY - 4], [x + w - 40, GY - 4], [x + w, GY + 70], [x - 10, GY + 70]], 'rgba(255,176,90,0.2)'); c.restore(); }); // their light on the snow, stopping short of his gate
     // weeds at the gate, and behind it the tulips, cared for
     for (let i = 0; i < 16; i++) { const side = i < 8, x = side ? 250 + i * 40 : 400 + i * 40 + 20, y = GY + 14 + (i % 3) * 9; ln(c, x, y, x + (i % 2 ? 3 : -3), y - 36, 3, '#51684f'); pg(c, [[x - 9, y - 36], [x - 10, y - 54], [x - 3, y - 47], [x, y - 58], [x + 4, y - 47], [x + 10, y - 54], [x + 9, y - 36]], '#b7a35c', { round: 3 }); }
     const gx = 440; [gx, 842].forEach(x => rr(c, x - 12, 520, 24, 160, 3, '#3a3a44')); for (let x = 60; x < W; x += 26) if (x < gx || x > 850) { ln(c, x, 548, x, 690, 4, '#4a3a36'); fe(c, x, 544, 4, 6, '#5b443c'); } ln(c, 40, 570, gx, 570, 4, '#4a3a36'); ln(c, 842, 570, W, 570, 4, '#4a3a36');
     for (let i = 0; i < 18; i++) { const x = i < 9 ? 70 + i * 40 : 860 + (i - 9) * 44; band(c, [[x, 704], [x + 6 * (i % 2 ? 1 : -1), 670], [x + 18 * (i % 2 ? 1 : -1), 640 + (i % 3) * 8]], [6, 4, 1], '#2d3438'); }
-    person(c, { x: lerp(560, 632, k), y: lerp(704, 640, k), h: lerp(190, 160, k), f: 1, ph: t * 3.7, moving: k < 0.9, col: johnCol(0.8), face: true, moustache: true, stoop: tune.johnStoop + 0.1 });
+    person(c, { x: lerp(560, 632, k), y: lerp(704, 640, k), h: lerp(190, 160, k), f: 1, ph: t * 3.7, moving: k < 0.9, col: johnCol(tune.johnGrey), face: true, moustache: true, stoop: tune.johnStoop + 0.1 });
     c.restore(); coolGrade(c, 0.4); snowfall(c, 60, 30, 0.6); softVignette(c, 0.5);
   },
   room(c, t) {
     const S = sub('room'), lit = ease(S.lit), L = S.m === 'lamp';
     c.fillStyle = lin(c, 0, 0, 0, 580, null, '#6d5d57', '#5a4a44'); c.fillRect(0, 0, W, 600); for (let x = 30; x < W; x += 64) { ln(c, x, 0, x, 570, 1.5, 'rgba(40,30,28,0.25)'); for (let y = 60; y < 560; y += 90) fe(c, x + 32, y + (x / 64 % 2) * 40, 5, 7, 'rgba(120,98,88,0.45)'); } // faded paper on the walls
     rr(c, -20, 566, W + 40, 12, 2, '#3a2a24'); pg(c, [[-20, 576], [W + 20, 576], [W + 20, H + 20], [-20, H + 20]], '#4d382c'); for (let i = 0; i < 5; i++) ln(c, -20, 600 + i * 28, W + 20, 600 + i * 28, 1.5, 'rgba(24,14,10,0.4)');
-    // the table and the photograph
-    rr(c, 200, 470, 260, 16, 3, '#6b4a34'); rr(c, 218, 486, 14, 130, 2, '#573a28'); rr(c, 428, 486, 14, 130, 2, '#573a28'); fe(c, 330, 471, 120, 5, 'rgba(196,186,172,0.5)');
-    inked(() => { rr(c, 282, 358, 96, 112, 4, '#a5793f'); rr(c, 292, 368, 76, 92, 2, '#d9cdb2'); });
-    fe(c, 315, 404, 11, 13, '#a7967c'); pg(c, [[297, 458], [302, 424], [329, 424], [333, 458]], '#54493f'); fe(c, 344, 408, 10.5, 12, '#b5a58b'); pg(c, [[328, 458], [334, 426], [354, 426], [361, 458]], '#f0e8d4');
-    c.fillStyle = rad(c, 330, 406, 4, 34, [[0, 'rgba(226,216,194,0.85)'], [1, 'rgba(226,216,194,0)']]); c.fillRect(294, 372, 72, 66); // the light on the glass hides both faces
+    // the keepsake table: the photograph, her lamp, and a drawer
+    const pop = ease(S.pop), tl = ease(S.table);
+    rr(c, 190, 470, 280, 16, 3, '#6b4a34'); rr(c, 200, 486, 260, 92, 3, '#5f402d'); fe(c, 330, 471, 130, 5, 'rgba(196,186,172,0.5)');
+    if (pop > 0) { rr(c, 222, 498 + pop * 4, 216, 20 + pop * 26, 2, '#2a1c15'); rr(c, 230, 500 + pop * 4, 200, 10 + pop * 18, 2, '#5f5348'); } // the drawer slides out
+    inked(() => { rr(c, 222, 500 + pop * 44, 216, 48, 3, '#6e4c35'); fe(c, 330, 524 + pop * 44, 6, 6, '#b08a3a'); });
+    inked(() => { rr(c, 236, 358, 96, 112, 4, '#a5793f'); rr(c, 246, 368, 76, 92, 2, '#d9cdb2'); });
+    fe(c, 269, 404, 11, 13, '#a7967c'); pg(c, [[251, 458], [256, 424], [283, 424], [287, 458]], '#54493f'); fe(c, 298, 408, 10.5, 12, '#b5a58b'); pg(c, [[282, 458], [288, 426], [308, 426], [315, 458]], '#f0e8d4');
+    c.fillStyle = rad(c, 284, 406, 4, 34, [[0, 'rgba(226,216,194,0.85)'], [1, 'rgba(226,216,194,0)']]); c.fillRect(248, 372, 72, 66); // the light on the glass hides both faces
+    const [tx, ty] = TABLE_LAMP; // her oil lamp: brass foot, glass chimney
+    inked(() => { fe(c, tx, ty + 46, 26, 6, '#8a6a34'); rr(c, tx - 14, ty + 18, 28, 28, 10, '#a88452'); rr(c, tx - 11, ty - 26, 22, 46, 10, `rgba(230,224,206,${0.45 + 0.3 * tl})`); });
+    if (tl > 0) { const f = flicker(state.t, 3) * tl; fe(c, tx, ty - 4, 5 * f, 12 * f, '#fff0b8'); }
     // the cold hearth
     rr(c, 510, 300, 200, 280, 4, '#6a5550'); rr(c, 494, 290, 232, 20, 4, '#4a3630'); rr(c, 546, 400, 128, 178, 8, '#1a1413'); fe(c, 610, 574, 52, 10, '#57504d'); ln(c, 572, 566, 650, 556, 9, '#2e2420'); rr(c, 560, 250, 14, 40, 3, '#8a7a68'); rr(c, 646, 250, 14, 40, 3, '#8a7a68');
     c.strokeStyle = 'rgba(190,190,196,0.35)'; c.lineWidth = 1; [[546, 400, 34], [674, 400, -34]].forEach(([x, y, d]) => { for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x + d * i / 3, y); c.quadraticCurveTo(x + d * i / 8, y + Math.abs(d) * i / 8, x, y + Math.abs(d) * i / 3); c.stroke(); } });
@@ -619,18 +674,20 @@ Object.assign(DAY_DRAW, {
     ln(c, 1000, 408, 1012, 392, 2, '#c8c3b8'); fe(c, 1022, 414, 8, 6, '#d8b64a'); [[890, 366], [930, 362], [960, 366]].forEach(([x, y]) => fe(c, x, y + 6, 26, 5, 'rgba(206,198,190,0.28)')); // dust
     rr(c, 1120, 250, 130, 328, 4, '#3d2a22'); rr(c, 1136, 268, 98, 130, 3, '#48332a'); rr(c, 1136, 416, 98, 140, 3, '#48332a'); fe(c, 1136, 420, 5, 5, '#b08a3a');
     // the lamp in his hand, and how little it lights
-    const fl = flicker(state.t), x = S.lx, y = S.ly, R = lerp(50, tune.lampRadius, lit) * (0.96 + 0.05 * fl);
-    lonely(c, tune.lonelyRoom, lit > 0 ? { hole: [x, y, R * 0.8] } : {}); // colour only as far as the lamp reaches
-    if (L) { hand(c, x + 10, y + 74, 0.8, -1.35, HAND, SLEEVE, { cuff: CUFF, curl: 0.9 }); inked(() => { rr(c, x - 20, y + 22, 40, 22, 6, '#8a6a34'); rr(c, x - 14, y - 30, 28, 54, 12, 'rgba(255,226,160,0.6)'); }); fe(c, x, y, 6, 15 * fl, '#fff0b8'); }
+    const fl = flicker(state.t), x = S.lx, y = S.ly, br = ease(S.bright), R = lerp(50, tune.lampRadius, lit) * (0.96 + 0.05 * fl) * (1 + br * 0.6);
+    lonely(c, tune.lonelyRoom * (1 - 0.35 * br), lit > 0 ? { hole: [x, y, R * 0.8] } : {}); // colour only as far as the lamp reaches
+    if (L || S.m === 'lit') { hand(c, x + 10, y + 74, 0.8, -1.35, HAND, SLEEVE, { cuff: CUFF, curl: 0.9 }); inked(() => { rr(c, x - 20, y + 22, 40, 22, 6, '#8a6a34'); rr(c, x - 14, y - 30, 28, 54, 12, 'rgba(255,226,160,0.6)'); }); fe(c, x, y, 6, 15 * fl, '#fff0b8'); }
     c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = rad(c, x, y, 10, R, [[0, `rgba(255,190,100,${0.9 * lit})`], [1, 'rgba(255,190,100,0)']]); c.fillRect(0, 0, W, H); c.restore();
-    const dk = 0.965, hole = lit > 0 ? rad(c, x, y, R * 0.18, R, [[0, 'rgba(10,12,22,0)'], [0.55, `rgba(10,12,22,${dk * 0.45})`], [1, `rgba(10,12,22,${dk})`]]) : `rgba(10,12,22,${dk})`;
+    if (tl > 0) warmLight(c, tx, ty, tune.tableLampR, tune.tableLampGlow * tl); // her lamp, lit: the room comes up warm around the table
+    const dk = lerp(lerp(0.965, 0.62, br), tune.tableLampDark, tl), hole = lit > 0 ? rad(c, x, y, R * 0.18, R, [[0, 'rgba(10,12,22,0)'], [0.55, `rgba(10,12,22,${dk * 0.45})`], [1, `rgba(10,12,22,${dk})`]]) : `rgba(10,12,22,${dk})`;
     c.fillStyle = hole; c.fillRect(0, 0, W, H);
     if (!L) { const k = S.strike; ln(c, 228 + k * 40, 530 - k * 26, 256 + k * 40, 508 - k * 26, 4, '#8f7d60'); fe(c, 258 + k * 40, 506 - k * 26, 4, 4, '#a0402c'); inked(() => { rr(c, 232, 520, 34, 22, 5, '#4a3c24'); rr(c, 238, 474, 22, 48, 10, 'rgba(120,130,150,0.35)'); }); invite(c, 250, 505, 110); }
+    if (L && S.bright < 0.04 && S.mt > 1) invite(c, x, y, 120); // carry it about
+    if (L && S.bright >= tune.brightNeed) invite(c, tx, ty, 90); // her lamp can be lit now
     softVignette(c, 0.3);
-    if (S.end) { c.fillStyle = `rgba(10,12,22,${near01(S.end, 0.6, 2) * 0.7})`; c.fillRect(0, 0, W, H); }
   },
-  nightbed(c, t) { // the same bed as the morning's, by lamplight
-    DAY_DRAW.bed(c, tune.bedRevealTime + tune.eyesOpenAt + t * 0.4);
+  nightbed(c, t) { // the same bed as the morning's, by lamplight; the horse in his arms
+    state.day.sleepHorse = true; DAY_DRAW.bed(c, tune.bedRevealTime + tune.eyesOpenAt + t * 0.4); state.day.sleepHorse = false;
     lonely(c, tune.lonelyBed, { hole: [826, 300, 240] }); nightGrade(c, 0.35); // her pillow and its tulip keep their colour; his side has none
     warmLight(c, 240, 130, 330 * flicker(state.t), 0.3); softVignette(c, 0.45);
   },
@@ -667,7 +724,7 @@ Object.assign(DAY_DRAW, {
         diary(x + shk, y, s, S.open);
         const hx = lerp(x + 260, x + 66, S.press), hy = lerp(y + 250, y + 18, S.press); // the hand that will not let it
         hand(c, hx + (1 - L) * 300, hy + (1 - L) * 200 + shk, 1.4, Math.PI + 0.75 - S.press * 0.35, HAND, SLEEVE, { cuff: CUFF, curl: 0.05, flip: true });
-        if (S.m === 'open' && S.tries === 0 && S.over === 0) invite(c, x + 100, y, 130); if (S.m === 'rest' && S.mt > 1) invite(c, 430, 560, 150);
+        if (S.m === 'open' && S.tries === 0 && S.over === 0) invite(c, x + 100, y, 130); if (S.m === 'open' && S.tries > 0 && !S.dn && S.open < 0.05) invite(c, 430, 560, 150); // a click puts it back
       } else {
         const h = ease(S.hug), x = lerp(862, 640, L), y = lerp(590, 450, L) + h * 20, s = lerp(1.05, 2.4, L) * (1 + h * 0.12);
         const w = 40 + h * 60; hand(c, x - 210 + w, y + 10 + (1 - L) * 300, 1.5, -0.35, HAND, SLEEVE, { cuff: CUFF, curl: 0.3 });
