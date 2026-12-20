@@ -11,10 +11,74 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; }
   canvas { display: block; margin: 0 auto; touch-action: none; cursor: default; }
+  /* Cheat menu (testing only): ` toggles it; never on the published GitHub Pages copy unless ?cheat=1 */
+  #cheat { display: none; position: fixed; top: 12px; left: 12px; bottom: 12px; overflow-y: auto; z-index: 10;
+    background: rgba(20, 16, 12, 0.94); border: 1px solid #6b5a3e; border-radius: 6px; padding: 10px 12px;
+    font: 14px Georgia, serif; color: #ecdcb6; columns: 2; column-gap: 18px; }
+  #cheat.open { display: block; }
+  #cheat h3 { margin: 6px 0 4px; font-size: 14px; color: #d9a54a; break-after: avoid; }
+  #cheat h3:first-child { margin-top: 0; }
+  #cheat button { display: block; width: 220px; margin: 2px 0; padding: 4px 8px; text-align: left; cursor: pointer;
+    background: #2c241b; color: #ecdcb6; border: 1px solid #4a3d2b; border-radius: 3px; font: inherit; }
+  #cheat button:hover { background: #4a3d2b; }
+  #cheat .hint { font-size: 12px; color: #a8946e; margin: 0 0 6px; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="cheat" aria-label="Cheat menu: jump to a scene">
+  <p class="hint">Cheat · ` to close · click a scene to play from it</p>
+  <h3>Start</h3>
+  <button data-go="title">Title screen</button>
+  <h3>Day 1</h3>
+  <button data-go="1:opening">D1.1 Opening (black, sounds)</button>
+  <button data-go="1:atbench">D1.1 His face at the bench</button>
+  <button data-go="1:carve">D1.1 Carving</button>
+  <button data-go="1:paul">D1.2 Paul's hand</button>
+  <button data-go="1:leave">D1.3 Cigarette outside</button>
+  <button data-go="1:walk">D1.4 Walk, head down</button>
+  <button data-go="1:yard">D1.5 Yard, mother leaves</button>
+  <button data-go="1:hands">D1.5 Her hand slips</button>
+  <button data-go="1:window">D1.6 Waiting at the window</button>
+  <button data-go="1:tavern">D1.7 Tavern</button>
+  <button data-go="1:house">D1.8 The house</button>
+  <button data-go="1:room">D1.8 Room by lamplight</button>
+  <button data-go="1:drawer">D1.9 Drawer, the diary</button>
+  <button data-go="1:memory">D1.10 Horse, memory of Mary</button>
+  <button data-go="1:nightbed">D1.10 To bed</button>
+  <button data-go="1:sleep">D1.10 Sleep</button>
+  <h3>Day 2</h3>
+  <button data-go="2m:dawn">D2.1 Dawn</button>
+  <button data-go="2m:bed">D2.2 Bed, her pillow</button>
+  <button data-go="2m:garden">D2.3 Garden, tulips</button>
+  <button data-go="2m:chair">D2.4 Chair at the window</button>
+  <button data-go="2m:street">D2.5 Street</button>
+  <button data-go="2m:desk">D2.6 Desk (arrival)</button>
+  <button data-go="2:bench">D2.6 Bench, the handshake</button>
+  <button data-go="2:leave">D2.7 Cigarette outside</button>
+  <button data-go="2:tavern">D2.7 Tavern</button>
+  <button data-go="2:door">D2.8 Paul at the door</button>
+  <button data-go="2:drawer">D2.9 Drawer, diary, music box</button>
+  <button data-go="2:wedding">D2.10 Wedding</button>
+  <h3>Day 3</h3>
+  <button data-go="3:dawn">D3.1 Dawn</button>
+  <button data-go="3:bed">D3.1 Bed</button>
+  <button data-go="3:garden">D3.1 Garden</button>
+  <button data-go="3:chair">D3.2 Chair, she is there</button>
+  <button data-go="3:bulbs">D3.2 Bulbs</button>
+  <button data-go="3:clouds">D3.3 Clouds</button>
+  <button data-go="3:sign">D3.4 The sign comes down</button>
+  <button data-go="3:cleared">D3.5 Cleared workshop, young memory</button>
+  <button data-go="3:letter">D3.6 The letter</button>
+  <button data-go="3:slump">D3.6 Slump by the bench</button>
+  <h3>Hospital</h3>
+  <button data-go="3:ward">D3.7a Ward, waking</button>
+  <button data-go="3:spoon">D3.7b Nurse, spoon</button>
+  <button data-go="3:corridor">D3.7c Corridor</button>
+  <button data-go="3:office">D3.7d Doctor's office</button>
+  <button data-go="3:refusal">D3.7e Signature</button>
+  <button data-go="3:smile">D3.7e His smile</button>
+</div>
 <script src="config.js?v=1797445824"></script>
 <script src="art.js?v=1797445824"></script>
 <script src="sound.js?v=1797445824"></script>
@@ -730,6 +794,36 @@ reset();
 scene = params.get('scene') || 'title';
 // ?phase=carve|paul, or ?phase=day&at=<scene>, jumps there, for looking at a moment directly
 if (params.get('phase')) { const ph = params.get('phase'); state.phase = ph; state.pt = Number(params.get('pt')) || 0; if (ph === 'day' && params.get('at')) { state.day.scene = params.get('at'); state.day.n = Number(params.get('n')) || 1; if (state.day.scene === 'garden' && params.get('lv')) { const G = state.day.garden; G.mode = 'idle'; G.x = tune.gardenStopX; G.level = G.shown = Number(params.get('lv')); } if (state.day.scene === 'street' && params.get('x')) { state.day.street = streetInit(); state.day.street.x = Number(params.get('x')); } } if (ph === 'paul') { state.fig = tune.figures + 1; state.heavyDone = true; state.paul = { t: 2, patT: 0, brushed: false, bt: 0, from: null }; } }
+
+// ---- Cheat menu: play from any scene (testing only) ----------------------------------------
+// The panel is authored in the markup above; this only shows it and wires its buttons.
+// A spec is "title", or "<day>:<scene>", where the day is 1, 2m (Day 2 morning, which still runs
+// with day.n = 1, as in a full play), 2 or 3. ?jump=<spec> opens the game straight there.
+function jumpTo(spec) {
+  reset(); stepTimers.length = 0;
+  if (audio) SFX.cutMusic(audio);
+  if (spec === 'title') { scene = 'title'; return; }
+  scene = 'play'; startAudio();
+  const [day, at] = spec.split(':'), s = state, D = s.day;
+  D.n = day === '2' ? 2 : day === '3' ? 3 : 1;
+  if (day === '1' && at === 'carve') { s.phase = 'carve'; D.scene = 'bench'; }
+  else if (day === '1' && at === 'paul') { s.phase = 'paul'; D.scene = 'bench'; s.fig = tune.figures + 1; s.heavyDone = true; s.paul = { t: 2, patT: 0, brushed: false, bt: 0, from: null }; }
+  else if (day === '2' && at === 'bench') startDay2Bench();
+  else { s.phase = 'day'; D.scene = at; D.t = 0; }
+  events.push({ type: 'scene', name: D.scene, cheat: spec });
+}
+const cheatPanel = document.getElementById('cheat');
+const CHEAT_ON = params.get('cheat') === '1' || !location.hostname.endsWith('github.io'); // never on the published copy
+function setCheat(open) {
+  cheatPanel.classList.toggle('open', open);
+  if (open && scene === 'play') scene = 'pause';
+}
+if (CHEAT_ON) {
+  addEventListener('keydown', e => { if (e.code === 'Backquote') { e.preventDefault(); setCheat(!cheatPanel.classList.contains('open')); } });
+  cheatPanel.querySelectorAll('button[data-go]').forEach(b => b.addEventListener('click', () => { jumpTo(b.dataset.go); setCheat(false); b.blur(); }));
+  if (params.get('jump')) jumpTo(params.get('jump'));
+}
+
 last = clock.now();
 if (params.get('manual') === '1') drawFrame();
 else { requestAnimationFrame(frame); setInterval(timer, 50); }
