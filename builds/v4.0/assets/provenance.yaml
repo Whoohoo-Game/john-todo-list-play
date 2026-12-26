@@ -1,0 +1,1343 @@
+# Where each file in assets/ and vendor/ came from, one entry per file. The field names are the
+# provenance record's, so the entries carry over when the game grows.
+# - path: assets/hit.wav      # relative to this game's folder
+#   origin: ai                # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
+#   tool: "what made or fetched it: the generator, or the script for code"
+#   model: "the model ID, when a model made it or an AI wrote its code"
+#   source: {vendor: "who made or sold it", product: "its name", url: "where from"}   # a download
+#   licence: {id: CC0-1.0}    # a download: the SPDX id where one exists
+#   date: 2026-01-31
+#   ships: true               # false for a file only the build uses
+#   placeholder: true         # until it is replaced; leave the line out otherwise
+- path: assets/john/coat_head.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/coat_neck.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/coat_body.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/coat_arm.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/coat_hand.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/coat_fist.png
+  origin: ai
+  tool: "drawn by cut-john.py in the colours of the sheet"
+  model: "claude-opus-5-6"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/shirt_leg_near.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/shirt_leg_far.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/shirt_heel.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/shirt_toe.png
+  origin: ai
+  tool: "cut by cut-john.py from design/art/approved-2026-12-26/john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/garden-day.webp
+  origin: ai
+  tool: "made by cut-garden.py and cut-terrace.py from design/art/approved-2026-12-26/garden-day.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/garden-spring.webp
+  origin: ai
+  tool: "made by cut-garden.py and cut-terrace.py from design/art/approved-2026-12-26/garden-spring.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/garden-tulips.webp
+  origin: ai
+  tool: "made by cut-garden.py and cut-terrace.py from design/art/approved-2026-12-26/garden-tulips.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/garden-night.webp
+  origin: ai
+  tool: "made by cut-garden.py and cut-terrace.py from design/art/approved-2026-12-26/house-night.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/parlour-night.webp
+  origin: ai
+  tool: "made by cut-rooms.py from design/art/approved-2026-12-26/parlour-night.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/bedroom-night.webp
+  origin: ai
+  tool: "made by cut-rooms.py from design/art/approved-2026-12-26/bedroom-night.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/street-dusk.webp
+  origin: ai
+  tool: "made by cut-street.py from design/art/approved-2026-12-26/street-dusk.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/street-out.webp
+  origin: ai
+  tool: "made by cut-street.py from design/art/approved-2026-12-26/street-dusk.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/street-day.webp
+  origin: ai
+  tool: "made by cut-street.py from design/art/approved-2026-12-26/street-dusk.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/workshop-full.webp
+  origin: ai
+  tool: "made by cut-workshop.py from design/art/approved-2026-12-26/workshop-empty.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/workshop-corner.webp
+  origin: ai
+  tool: "made by cut-workshop.py from design/art/approved-2026-12-26/workshop-corner.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/workshop-cleared.webp
+  origin: ai
+  tool: "made by cut-workshop.py from design/art/approved-2026-12-26/workshop-cleared.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/tavern-room.webp
+  origin: ai
+  tool: "made by cut-tavern-infirmary.py from design/art/approved-2026-12-26/tavern-room.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/tavern-street-night.webp
+  origin: ai
+  tool: "made by cut-tavern-infirmary.py from design/art/approved-2026-12-26/tavern-street-night.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/infirmary-ward.webp
+  origin: ai
+  tool: "made by cut-tavern-infirmary.py from design/art/approved-2026-12-26/infirmary-ward.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/infirmary-corridor.webp
+  origin: ai
+  tool: "made by cut-tavern-infirmary.py from design/art/approved-2026-12-26/infirmary-corridor.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/infirmary-office.webp
+  origin: ai
+  tool: "made by cut-tavern-infirmary.py from design/art/approved-2026-12-26/infirmary-office.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/street-row.webp
+  origin: ai
+  tool: "made by cut-row.py from design/art/approved-2026-12-26/street-row.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/street-skyline.webp
+  origin: ai
+  tool: "made by cut-row.py from design/art/approved-2026-12-26/street-skyline.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/town-dawn.webp
+  origin: ai
+  tool: "made by cut-town.py from design/art/approved-2026-12-26/town-from-hillside.png (Asset House; thin outlines removed and clock redrawn by script)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/orphanage-yard.webp
+  origin: ai
+  tool: "made by cut-orphanage.py from design/art/approved-2026-12-26/orphanage-yard.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/orphanage-window-winter.webp
+  origin: ai
+  tool: "made by cut-orphanage.py from design/art/approved-2026-12-26/orphanage-window-winter.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/orphanage-window-spring.webp
+  origin: ai
+  tool: "made by cut-orphanage.py from design/art/approved-2026-12-26/orphanage-window-spring.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/orphanage-window-autumn.webp
+  origin: ai
+  tool: "made by cut-orphanage.py from design/art/approved-2026-12-26/orphanage-window-autumn.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/orphanage-room-sun.webp
+  origin: ai
+  tool: "made by cut-orphanage.py from design/art/approved-2026-12-26/orphanage-room-sun.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/parlour-window-day.webp
+  origin: ai
+  tool: "made by cut-parlour.py from design/art/approved-2026-12-26/parlour-window-day.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/parlour-window-spring.webp
+  origin: ai
+  tool: "made by cut-parlour.py from design/art/approved-2026-12-26/parlour-window-spring.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/parlour-wall.webp
+  origin: ai
+  tool: "made by cut-parlour.py from design/art/approved-2026-12-26/parlour-window-day.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/armchair-front.webp
+  origin: ai
+  tool: "made by cut-parlour.py from design/art/approved-2026-12-26/armchair-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/armchair-side.webp
+  origin: ai
+  tool: "made by cut-parlour.py from design/art/approved-2026-12-26/armchair-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/armchair-near.webp
+  origin: ai
+  tool: "made by cut-parlour.py from design/art/approved-2026-12-26/armchair-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/infirmary-farewell.webp
+  origin: ai
+  tool: "made by cut-farewell.py from design/art/approved-2026-12-26/infirmary-farewell.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/infirmary-linen.webp
+  origin: ai
+  tool: "made by cut-farewell.py from design/art/approved-2026-12-26/infirmary-linen.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/bedroom-above-bed.webp
+  origin: ai
+  tool: "made by cut-above.py from design/art/approved-2026-12-26/bedroom-above-bed.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/bedroom-above-room.webp
+  origin: ai
+  tool: "made by cut-above.py from design/art/approved-2026-12-26/bedroom-above-room.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/infirmary-above.webp
+  origin: ai
+  tool: "made by cut-above.py from design/art/approved-2026-12-26/infirmary-above.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/lying_body.webp
+  origin: ai
+  tool: "cut by cut-lying.py from design/art/approved-2026-12-26/john-lying.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/lying_arms.webp
+  origin: ai
+  tool: "cut by cut-lying.py from design/art/approved-2026-12-26/john-lying.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/lying_gown.webp
+  origin: ai
+  tool: "cut by cut-lying.py from design/art/approved-2026-12-26/john-lying.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/lying_gown_arms.webp
+  origin: ai
+  tool: "cut by cut-lying.py from design/art/approved-2026-12-26/john-lying.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/gown_body.png
+  origin: ai
+  tool: "cut by cut-gown.py from design/art/approved-2026-12-26/john-gown-parts.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/gown_arm.png
+  origin: ai
+  tool: "cut by cut-gown.py from design/art/approved-2026-12-26/john-gown-parts.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/gown_leg.png
+  origin: ai
+  tool: "cut by cut-gown.py from design/art/approved-2026-12-26/john-gown-parts.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/gown_heel.png
+  origin: ai
+  tool: "cut by cut-gown.py from design/art/approved-2026-12-26/john-gown-parts.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/gown_toe.png
+  origin: ai
+  tool: "cut by cut-gown.py from design/art/approved-2026-12-26/john-gown-parts.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/gown_head.png
+  origin: ai
+  tool: "cut by cut-gown.py from design/art/approved-2026-12-26/john-lying.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/front_body.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/front_head.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/front_browL.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/front_browR.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/bare_body.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front-smile.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/bare_head.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front-smile.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/bare_browL.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front-smile.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/bare_browR.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front-smile.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/john/bare_moustache.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/john-front-smile.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/paul_body.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/paul-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/paul_head.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/paul-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/paul_browL.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/paul-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/paul_browR.webp
+  origin: ai
+  tool: "cut by cut-front.py from design/art/approved-2026-12-26/paul-front.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_coat_head.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_coat_neck.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_coat_body.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_coat_arm.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_coat_hand.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_coat_fist.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_shirt_leg_near.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_shirt_leg_far.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_shirt_heel.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/side_shirt_toe.webp
+  origin: ai
+  tool: "cut by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_coat_head.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_coat_neck.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_coat_body.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_coat_arm.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_coat_hand.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_coat_fist.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_shirt_leg_near.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_shirt_leg_far.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_shirt_heel.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/friend_shirt_toe.webp
+  origin: ai
+  tool: "made by cut-paul.py from design/art/approved-2026-12-26/paul-side.png (Asset House): recoloured, with a drawn hat and moustache"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/owner_coat_head.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/owner_coat_neck.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/owner_coat_body.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/owner_coat_arm.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/owner_coat_hand.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/owner_coat_fist.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/buyer_coat_head.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/buyer_coat_neck.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/buyer_coat_body.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/buyer_coat_arm.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/buyer_coat_hand.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/paul/buyer_coat_fist.webp
+  origin: ai
+  tool: "cut by cut-owners.py from design/art/approved-2026-12-26/two-owners-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/scenes/workshop-panes.webp
+  origin: ai
+  tool: "cut by cut-workshop.py from design/art/approved-2026-12-26/workshop-corner.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/bride_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/bride_body.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/bride_head.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/faded_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/faded_body.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/gold_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/gold_body.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/groom_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/groom_body.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/groom_leg_far.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/groom_leg_near.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/ill_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/ill_fist.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/ill_hand.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/ill_head.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/ill_neck.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/mary_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/mary_body.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/mary_fist.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/mary_hand.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/mary_head.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/mary_neck.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_arm.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_body.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_fist.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_hand.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_head.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_heel.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_leg_far.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_leg_near.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_neck.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_sad.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/young/young_toe.webp
+  origin: ai
+  tool: "cut by cut-young.py from design/art/approved-2026-12-26/young-john-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/doctor_arm.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/doctor_body.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/doctor_fist.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/doctor_hand.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/doctor_head.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/doctor_neck.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_arm.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_body.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_fist.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_grave.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_hand.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_head.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/ward/nurse_neck.webp
+  origin: ai
+  tool: "cut by cut-ward.py from design/art/approved-2026-12-26/nurse-doctor-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/tall_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/tall_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/ginger_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/ginger_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/lad_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/lad_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/beard_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/beard_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/grey_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/grey_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/stout_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/stout_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/stubble_head.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/crew/stubble_body.webp
+  origin: ai
+  tool: "cut by cut-crew.py from design/art/approved-2026-12-26/workshop-crew.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/boy_flat.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/boy_hold.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/gown_pen.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/john_fist.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/john_flat.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/john_hold.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/john_palm.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/john_pen.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/john_pinch.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-john.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/mary_flat.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/mary_hold.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/mary_pinch.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/mother_flat.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/mother_hold.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/hands/young_hold.webp
+  origin: ai
+  tool: "cut by cut-hands.py from design/art/approved-2026-12-26/hands-others.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-26
+  ships: true
+- path: assets/kids/boy_arm_low.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_arm_up.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_body.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_head.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_leg_far.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_leg_near.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_nape.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_sitarm_low.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_sitarm_up.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_sitbody.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/boy_sithead.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_arm_low.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_arm_up.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_body.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_head.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_leg_far.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_leg_near.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_sitarm_low.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_sitarm_up.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_sitbody.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/girl_sithead.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/children-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_arm_low.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_arm_up.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_back.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_body.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_boot_far.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_boot_near.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_cape.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/kids/mother_head.webp
+  origin: ai
+  tool: "cut by cut-kids.py from design/art/approved-2026-12-26/john-mother-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/scenes/church.webp
+  origin: ai
+  tool: "made by cut-church.py from design/art/approved-2026-12-26/church.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_lad_head.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_lad_body.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_lad_arm.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_stout_head.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_stout_body.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_stout_arm.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_mate_head.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_mate_body.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_mate_arm.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_smith_head.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_smith_body.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_smith_arm.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/paul-side.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_grey_head.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_grey_body.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true
+- path: assets/crew/side_grey_arm.webp
+  origin: ai
+  tool: "recoloured by cut-crew-side.py from the parts of design/art/approved-2026-12-26/mary-sheet.png (Asset House)"
+  model: "gemini-nano-banana-3"
+  date: 2026-12-27
+  ships: true

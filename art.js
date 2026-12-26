@@ -101,7 +101,7 @@ function makeGrain(w, h) {
 
 // ---- The identical wooden figure (the profile every block comes out as) ------------------
 // Half-width at height t (0 base .. 1 top), for a block 55 px half-wide.
-const TEMPLATE = [[0, 40], [0.05, 42], [0.12, 38], [0.35, 33], [0.5, 37], [0.58, 38], [0.63, 34], [0.67, 17], [0.71, 18], [0.75, 26], [0.81, 29], [0.88, 26], [0.94, 18], [0.98, 9], [1, 0]];
+const TEMPLATE = [[0, 38], [0.04, 40], [0.1, 36], [0.46, 38], [0.53, 36], [0.6, 27], [0.64, 17], [0.68, 17], [0.71, 25], [0.78, 26], [0.795, 32], [0.825, 32], [0.84, 25], [0.96, 28], [1, 27]]; // a soldier: coat, neck, head, the brim and the tall hat
 function templR(t) {
   for (let i = 1; i < TEMPLATE.length; i++) {
     const a = TEMPLATE[i - 1], b = TEMPLATE[i];
@@ -127,58 +127,6 @@ function drawPeg(c, x, y, s, o = {}) {
 }
 
 // ---- Shelf toys: the old marvels, dim until hovered ------------------------------------
-function drawPeacock(c, x, y, s, fan) {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  // tail fan behind: opens with fan (0 folded .. 1 open)
-  const spread = 0.5 + fan * 1.1, n = 9;
-  for (let i = 0; i < n; i++) {
-    const a = -Math.PI / 2 - spread / 2 + spread * i / (n - 1) - 0.35, L = 78 + (i % 2) * 6;
-    const ex = -18 + Math.cos(a) * L, ey = -30 + Math.sin(a) * L;
-    limb(c, [-18, -30], [ex, ey], 4, 15, PAL.teal, { line: 1.6, sid: 40 + i });
-    shape(c, ell(ex, ey, 6, 7, 10), PAL.ochre, { line: 1.3, sid: 60 + i });
-    shape(c, ell(ex, ey, 3, 3.4, 8), PAL.tealDk, { line: 0, sid: 80 + i });
-  }
-  shape(c, [[-30, -10], [-26, -38], [-6, -48], [10, -36], [12, -14], [0, -4]], PAL.tealDk, { sid: 3 });
-  limb(c, [2, -40], [10, -78], 9, 6, PAL.teal, { sid: 4 });
-  shape(c, ell(12, -82, 7, 6, 12), PAL.teal, { sid: 6 });
-  stroke(c, [[19, -82], [26, -80]], { line: 2 });
-  [[-2, 10], [4, 12], [10, 9]].forEach(([dx], i) => stroke(c, [[10, -88], [10 + dx * 0.6, -100 - i]], { line: 1.2 }));
-  // wooden base and wind-up key
-  box(c, -36, -4, 64, 10, PAL.woodDk, { line: 2 });
-  stroke(c, [[-36, -10], [-46, -14]], { line: 2 });
-  shape(c, ell(-50, -15, 5, 7, 10), PAL.brass, { line: 1.6 });
-  c.restore();
-}
-function drawTinSoldier(c, x, y, s, o = {}) {
-  const red = o.faded ? PAL.redFade : PAL.red, blue = o.faded ? PAL.blueFade : PAL.blue, step = o.step || 0;
-  c.save(); c.translate(x, y); c.scale(s, s);
-  // legs
-  limb(c, [-5, -38], [-6 - step * 5, 0], 8, 7, blue, { sid: 11 });
-  limb(c, [5, -38], [6 + step * 5, 0], 8, 7, blue, { sid: 12 });
-  shape(c, ell(-7 - step * 5, 1, 7, 3, 10), INK, { line: 1, sid: 13 });
-  shape(c, ell(7 + step * 5, 1, 7, 3, 10), INK, { line: 1, sid: 14 });
-  // coat
-  shape(c, [[-12, -76], [12, -76], [14, -40], [-14, -40]], red, { smooth: false, sid: 15 });
-  stroke(c, [[0, -74], [0, -42]], { line: 1.2, ink: '#d9c48a' });
-  c.fillStyle = '#d9c48a'; [-68, -60, -52].forEach(yy => { c.beginPath(); c.arc(3, yy, 1.6, 0, 7); c.fill(); });
-  limb(c, [-13, -72], [-16, -44], 7, 6, red, { sid: 16 });
-  limb(c, [13, -72], [16, -44], 7, 6, red, { sid: 17 });
-  // head and shako
-  shape(c, ell(0, -86, 8, 9, 12), o.faded ? '#cdb6a2' : PAL.skin, { sid: 18 });
-  c.fillStyle = INK; c.beginPath(); c.arc(3, -87, 1.2, 0, 7); c.fill();
-  box(c, -8, -112, 16, 20, o.faded ? '#4b4540' : '#1e1a17', { line: 2 });
-  stroke(c, [[-10, -93], [10, -93]], { line: 2.4 });
-  shape(c, ell(0, -114, 3, 3, 8), red, { line: 1.2, sid: 19 });
-  if (o.key) { // the bent, rusted key on the back
-    stroke(c, [[-12, -62], [-22, -60], [-26, -54]], { line: 2.2 });
-    shape(c, ell(-28, -50, 5, 6, 10), o.faded ? '#8a6a3c' : PAL.brass, { line: 1.6, sid: 20 });
-  }
-  if (o.faded) { // chipped paint
-    c.fillStyle = 'rgba(190,180,160,0.8)';
-    [[-6, -60, 3], [8, -50, 2.4], [-3, -20, 2], [6, -84, 1.6]].forEach(([a, b, r]) => { c.beginPath(); c.arc(a, b, r, 0, 7); c.fill(); });
-  }
-  c.restore();
-}
 function drawHorse(c, x, y, s, nod) {
   c.save(); c.translate(x, y); c.scale(s, s);
   // wheeled plinth
@@ -198,22 +146,6 @@ function drawHorse(c, x, y, s, nod) {
   // saddle and tail
   shape(c, [[-12, -72], [10, -72], [8, -60], [-10, -60]], PAL.red, { sid: 41 });
   stroke(c, [[-36, -62], [-48, -50], [-46, -36]], { line: 3.2, ink: PAL.umber });
-  c.restore();
-}
-function drawShip(c, x, y, s, billow) {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  box(c, -34, -10, 68, 10, PAL.woodDk, { line: 2 }); // stand
-  stroke(c, [[-20, -10], [-16, -22]], { line: 2 }); stroke(c, [[20, -10], [16, -22]], { line: 2 });
-  shape(c, [[-52, -44], [46, -44], [52, -50], [36, -20], [-36, -20]], PAL.wood, { sid: 51, smooth: false });
-  stroke(c, [[-46, -36], [44, -36]], { line: 1.2 });
-  stroke(c, [[-6, -44], [-6, -128]], { line: 2.6 });
-  stroke(c, [[-30, -116], [18, -116]], { line: 2 }); stroke(c, [[-34, -78], [22, -78]], { line: 2 }); // yards
-  const b = 3 + billow * 8;
-  shape(c, [[-28, -114], [16, -114], [18 + b, -96], [16, -81], [-28, -81], [-26 - b * 0.4, -96]], PAL.paper, { sid: 52 });
-  shape(c, [[-32, -76], [20, -76], [22 + b, -60], [20, -48], [-32, -48], [-30 - b * 0.4, -60]], '#e3d0aa', { sid: 53 });
-  shape(c, [[-4, -124], [-4, -50], [44 + b, -50]], '#dccaa2', { sid: 55, smooth: false }); // jib
-  stroke(c, [[-6, -128], [52, -48]], { line: 1 });
-  shape(c, [[-6, -130], [8, -134], [-6, -138]], PAL.red, { line: 1.4, sid: 54, smooth: false });
   c.restore();
 }
 function drawLamp(c, x, y, s, lit, chain = 0) {

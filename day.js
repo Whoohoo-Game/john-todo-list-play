@@ -96,6 +96,9 @@ function layer(c, draw, blur) {
   draw(g);
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = `blur(${(blur * cv.width / W).toFixed(1)}px)`; c.drawImage(LAYER, 0, 0); c.restore();
 }
+// The garden, straight on: his small house, the door on the left, her window and the tulip bed under it on the right (assets/scenes/garden-day.webp).
+// inX: his doorstep, where he comes out; back: the bed's back row, that much behind the front one; gy: where he walks; bedX: where he stops to water; fx, fy: the shoot he waters; his: his chair, at the right end of the bed; view: the whole frame; sat: him and her window.
+const GARDEN = { gy: 668, inX: 336, bedX: 601, fx: 711, fy: 606, x0: 515, dx: 28, back: 38, his: 902, n: 14, stand: 54, seat: 56, view: { x: 640, y: 372, z: 1.06 }, sat: { x: 760, y: 425, z: 1.22 }, hers: { x: 729, y: 322 }, tend: { x: 690, y: 500 } };
 // Dark leaves right at the lens in the garden, sliding faster than the scene.
 function gardenForeground(c, camX) {
   const off = -camX * tune.fgParallax;
@@ -107,12 +110,22 @@ function gardenForeground(c, camX) {
 }
 // Passers-by brushing past right in front of the lens on the street, dark and soft.
 function streetForeground(c, S) {
+  if (S.cart && S.cart.x > -1100 && S.cart.x < W + 800) { // the cart, dark and huge at the lens
+    const g = '#4a5562', X = S.cart.x, Y = H + 40, b = state.t * 9;
+    c.save(); c.translate(X, Y); c.scale(2.3, 2.3);
+    fe(c, 0, -150, 92, 44, g); pg(c, [[-66, -172], [-118, -246], [-92, -256], [-36, -184]], g, { round: 8 }); pg(c, [[-124, -258], [-172, -220], [-162, -204], [-100, -236]], g, { round: 6 }); pg(c, [[-112, -256], [-104, -276], [-96, -254]], g);
+    [[-62, 0], [-40, 1.6], [48, 3.1], [70, 4.7]].forEach(([x, p]) => band(c, [[x, -126], [x + Math.sin(b + p) * 16, -62], [x + Math.sin(b + p) * 30, 0]], [15, 11, 9], g));
+    band(c, [[88, -164], [116, -130], [112, -90]], [8, 6, 2], g);
+    ln(c, 60, -156, 210, -150, 7, g); rr(c, 196, -250, 330, 120, 8, g); rr(c, 196, -264, 330, 16, 4, '#5a6572'); fe(c, 232, -292, 20, 24, g); rr(c, 212, -272, 44, 40, 10, g);
+    [[270, -58], [450, -58]].forEach(([x, y]) => { c.strokeStyle = g; c.lineWidth = 11; c.beginPath(); c.arc(x, y, 58, 0, 7); c.stroke(); for (let q = 0; q < 6; q++) ln(c, x, y, x + Math.cos(-b * 0.5 + q * 1.047) * 56, y + Math.sin(-b * 0.5 + q * 1.047) * 56, 5, g); fe(c, x, y, 10, 10, g); });
+    c.restore();
+  }
   const span = W + 2600;
   [[0, -340, 'bowler'], [1500, 290, '']].forEach(([x0, v, hat], i) => {
     const px = ((x0 - S.x * tune.fgParallax + state.t * v) % span + span) % span - 500;
     if (px < -420 || px > W + 420) return;
-    const g = i ? '#2b2e33' : '#26292d';
-    person(c, { x: px, y: H + 330, h: 1150, f: v > 0 ? 1 : -1, ph: state.t * 4.2 + i, moving: 1, face: false, hat, skirt: i === 1, col: { coat: g, legs: g, skin: '#3a3d42', hair: g, hat: g, shirt: '#33363b' } });
+    const g = i ? '#56616e' : '#4a5562';
+    person(c, { id: 'near' + i, x: px, y: H + 330, h: 1150, f: v > 0 ? 1 : -1, ph: state.t * 4.2 + i, moving: 1, face: false, hat, skirt: i === 1, col: { cool: true, ash: true, coat: g, legs: g, skin: '#6b7683', hair: g, hat: g, shirt: '#626d7a' } });
   });
 }
 // A cool, quiet grade: John's grey world, with a blue chill in it.
@@ -144,10 +157,6 @@ function ln(c, x0, y0, x1, y1, w, col) { c.strokeStyle = col; c.lineWidth = w; c
 function softVignette(c, a = 0.35) {
   c.fillStyle = rad(c, W / 2, H / 2, H * 0.45, H * 0.95, [[0, 'rgba(0,0,0,0)'], [1, `rgba(0,0,0,${a})`]]); c.fillRect(0, 0, W, H);
 }
-function paper(c) { // a light paper grain over a frame
-  if (!GRAIN) GRAIN = makeGrain(W, H);
-  c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.16; c.drawImage(GRAIN, 0, 0, W, H); c.restore();
-}
 // A limb or sleeve: a smooth tapered band through points pts with widths ws.
 function band(c, pts, ws, col) {
   const L = [], R = [];
@@ -157,108 +166,6 @@ function band(c, pts, ws, col) {
     L.push([p[0] - dy * ws[i] / 2, p[1] + dx * ws[i] / 2]); R.push([p[0] + dy * ws[i] / 2, p[1] - dx * ws[i] / 2]);
   });
   pg(c, L.concat(R.reverse()), col);
-}
-
-// ---- A person, side view: big soft head, knee-length coat, tapered sleeves and trousers ----
-// o: { x, y (feet), h (height px), f (1 faces right), ph (walk phase), moving, bend (0..1),
-//      col: { coat, legs, skin, hair, hat, shirt }, hat: 'cap'|'bowler'|'top'|'', skirt, face, moustache, t }
-function person(c, o) {
-  const s = o.h / 170, col = o.col, bend = o.bend || 0, shirt = col.shirt || mixc(col.skin[0] === '#' ? col.skin : '#cccccc', '#f4f1ea', 0.6);
-  const inkWas = LOOK.ink, st = o.stoop || 0; LOOK.ink = true;
-  c.save(); c.translate(o.x, o.y);
-  blob(c, 0, 1 * s, 34 * s, 7 * s, 0.32); // soft contact shadow
-  c.scale(o.f || 1, 1);
-  const a = o.moving ? Math.sin(o.ph) * 0.36 : 0, hipY = -80 * s + bend * 9 * s;
-  const leg = (ang, back) => {
-    const fwd = Math.cos(o.ph + (back ? Math.PI : 0)), lift = o.moving ? Math.max(0, fwd) * 6 * s : 0;
-    const knee = [Math.sin(ang) * 38 * s + (o.moving ? Math.max(0, fwd) * 5 * s : 0) + bend * 6 * s, hipY + 41 * s - lift * 0.4];
-    const foot = [Math.sin(ang) * 72 * s - bend * 6 * s, -lift - 2 * s];
-    const lc = back ? shadeC(col.legs) : col.legs;
-    if (!o.skirt) band(c, [[0, hipY], knee, foot], [17 * s, 12 * s, 10 * s], lc);
-    pg(c, [[foot[0] - 7 * s, foot[1] - 6 * s], [foot[0] + 8 * s, foot[1] - 6 * s], [foot[0] + 16 * s, foot[1] - 2 * s], [foot[0] + 16 * s, foot[1] + 2 * s], [foot[0] - 7 * s, foot[1] + 2 * s]], back ? '#191513' : '#231e1b');
-  };
-  if (o.skirt) {
-    leg(-a * 0.4, true); leg(a * 0.4, false);
-    const sw = Math.sin(o.ph || 0) * 3 * s;
-    pg(c, [[-11 * s, -96 * s], [13 * s, -96 * s], [22 * s + sw, -30 * s], [27 * s + sw, -5 * s], [-25 * s + sw, -5 * s], [-20 * s + sw, -30 * s]], col.coat);
-    pg(c, [[-11 * s, -96 * s], [-4 * s, -96 * s], [-12 * s + sw, -5 * s], [-25 * s + sw, -5 * s], [-20 * s + sw, -30 * s]], shadeC(col.coat));
-  } else { leg(-a, true); leg(a, false); }
-  c.save(); c.translate(0, hipY); c.rotate(bend * 1.05 + (o.stoop || 0));
-  const swing = o.moving ? -Math.sin(o.ph) * 0.45 : 0;
-  const arm = (ang, back) => {
-    const reach = bend > 0 ? bend * 1.4 + Math.sin((o.t || 0) * 7) * 0.18 * bend : 0;
-    const A = ang + reach, sh = [2 * s, -56 * s];
-    const el = [sh[0] + Math.sin(A) * 27 * s, sh[1] + Math.cos(A) * 27 * s];
-    const B = A + 0.28 + (o.moving ? 0.15 : 0), wr = [el[0] + Math.sin(B) * 25 * s, el[1] + Math.cos(B) * 25 * s];
-    const cc = back ? shadeC(col.coat) : col.coat;
-    band(c, [sh, el, wr], [13 * s, 11 * s, 10 * s], cc);
-    fe(c, wr[0] + Math.sin(B) * 2 * s, wr[1] + Math.cos(B) * 2 * s, 4.6 * s, 4 * s, back ? shadeC(col.skin, 0.9) : col.skin, -B);
-    if (!back && o.bag) { rr(c, wr[0] - 10 * s, wr[1] + 3 * s, 22 * s, 16 * s, 3 * s, o.bag); ln(c, wr[0] - 3 * s, wr[1] + 3 * s, wr[0] + 4 * s, wr[1] + 3 * s, 2 * s, shadeC(o.bag, 0.7)); }
-  };
-  if (!o.noArm) arm(-swing, true);
-  if (o.skirt) { // a fitted bodice and a shawl
-    pg(c, [[-12 * s, -60 * s], [13 * s, -60 * s], [12 * s, -16 * s], [-11 * s, -16 * s]], col.coat);
-    pg(c, [[-14 * s, -62 * s], [15 * s, -62 * s], [10 * s, -38 * s], [-2 * s, -30 * s], [-15 * s, -40 * s]], shadeC(col.coat, 0.88));
-  } else { // a knee-length coat, its back in shadow
-    pg(c, [[-13 * s, -60 * s], [11 * s, -61 * s], [16 * s, -46 * s], [13 * s, -14 * s], [19 * s, 32 * s], [-20 * s, 32 * s], [-14 * s, -16 * s], [-15 * s, -40 * s]], col.coat);
-    pg(c, [[-13 * s, -60 * s], [-5 * s, -60 * s], [-8 * s, 32 * s], [-19 * s, 32 * s], [-15 * s, -20 * s]], shadeC(col.coat));
-    fe(c, 12 * s, -38 * s, 1.4 * s, 1.4 * s, shadeC(col.coat, 0.6)); fe(c, 12.5 * s, -26 * s, 1.4 * s, 1.4 * s, shadeC(col.coat, 0.6));
-    if (st > 0) fe(c, -5 * s, -57 * s, 9 * s, 4.5 * s, col.coat); // rounded shoulders
-    pg(c, [[3 * s, -62 * s], [12 * s, -60 * s], [8 * s, -48 * s]], shirt, { round: 2 }); // collar
-  }
-  const hx = 3 * s + st * 30 * s, hy = -80 * s + st * 14 * s, hr = 15 * s; // a stoop carries the head forward and down
-  band(c, [[2 * s, -58 * s], [hx - 1 * s, hy + 8 * s]], [10 * s, 9 * s], shadeC(col.skin, 0.92)); // neck
-  fe(c, hx, hy, hr, hr * 1.05, col.skin);
-  if (o.face !== false) { if (o.lady) pg(c, [[hx + 12 * s, hy - 1 * s], [hx + 17.6 * s, hy + 3.6 * s], [hx + 13 * s, hy + 5.4 * s]], col.skin, { round: 1.6 * s }); else fe(c, hx + hr * 0.93, hy + 2.5 * s, 2.8 * s, 2.3 * s, col.skin); } // nose
-  if (o.face !== false) fe(c, hx - 2 * s, hy + 1.5 * s, 2.4 * s, 3.3 * s, shadeC(col.skin, 0.9)); // ear (the faceless crowd has none)
-  if (o.face) {
-    fe(c, hx + 8.5 * s, hy - 0.5 * s, 1.2 * s, 1.4 * s, '#2a211c');
-    if (o.smile) { c.strokeStyle = shadeC(col.hair, 0.7); c.lineWidth = (o.lady ? 0.7 : 1.2) * s; c.lineCap = 'round'; c.beginPath(); c.arc(hx + 8.5 * s, hy - 3 * s, 4 * s, Math.PI * 1.2, Math.PI * 1.8); c.stroke(); fe(c, hx + 5 * s, hy + 6 * s, 3.4 * s, 2.4 * s, `rgba(226,110,86,${0.35 * (1 - (o.ill || 0))})`); if (o.ill) { pg(c, [[hx + 1 * s, hy + 3 * s], [hx + 7 * s, hy + 5 * s], [hx + 6 * s, hy + 11 * s], [hx + 2 * s, hy + 10 * s]], `rgba(96,78,98,${0.3 * o.ill})`, { round: 5 * s }); ln(c, hx + 6 * s, hy + 2.6 * s, hx + 11 * s, hy + 2.8 * s, 0.9 * s, `rgba(96,78,98,${0.5 * o.ill})`); } }
-    else ln(c, hx + 5 * s, hy - 6 * s, hx + 12 * s, hy - 5 * s, 1.8 * s, shadeC(col.hair, 0.7));
-    if (o.moustache) pg(c, [[hx + 7 * s, hy + 7 * s], [hx + 15 * s, hy + 6.5 * s], [hx + 14 * s, hy + 9 * s], [hx + 8 * s, hy + 9.5 * s]], col.hair);
-    if (o.lady) { ln(c, hx + 8.6 * s, hy - 1.8 * s, hx + 11.4 * s, hy - 2.8 * s, 0.7 * s, '#4a342a'); c.strokeStyle = o.ill ? mixc('#c0584c', '#a08a8e', o.ill) : '#c0584c'; c.lineWidth = 1.3 * s; c.beginPath(); c.arc(hx + 10.4 * s, hy + 6.6 * s, 3.2 * s, 0.5, 2); c.stroke(); }
-    else if (o.smile) { c.strokeStyle = '#a0604c'; c.lineWidth = 1.2 * s; c.beginPath(); c.arc(hx + 10 * s, hy + 8 * s, 4 * s, 0.25, 2.2); c.stroke(); }
-    else ln(c, hx + 9 * s, hy + 12 * s, hx + 13 * s, hy + 12 * s, 1.2 * s, shadeC(col.skin, 0.7)); // a thin, flat mouth
-  }
-  if (o.hat === 'hood') { // a shawl drawn over the head: the face stays in its shadow
-    fe(c, hx - 2 * s, hy - 1 * s, 19 * s, 20 * s, col.hat); fe(c, hx + 8 * s, hy + 2 * s, 9 * s, 13 * s, shadeC(col.hat, 0.45));
-    pg(c, [[hx - 18 * s, hy + 4 * s], [hx + 12 * s, hy + 12 * s], [16 * s, -36 * s], [-18 * s, -32 * s]], col.hat);
-  } else if (o.hat === 'cap') { fe(c, hx - 1 * s, hy - 10 * s, 14.5 * s, 7 * s, col.hat); pg(c, [[hx + 6 * s, hy - 9 * s], [hx + 22 * s, hy - 6 * s], [hx + 8 * s, hy - 4 * s]], col.hat); }
-  else if (o.hat === 'bowler') { fe(c, hx, hy - 11 * s, 12.5 * s, 10 * s, col.hat); rr(c, hx - 17 * s, hy - 7 * s, 34 * s, 4 * s, 2 * s, col.hat); }
-  else if (o.hat === 'top') { rr(c, hx - 10 * s, hy - 38 * s, 20 * s, 30 * s, 2 * s, col.hat); rr(c, hx - 17 * s, hy - 10 * s, 34 * s, 4 * s, 2 * s, col.hat); }
-  else if (o.lady || o.young) { // a full head of hair, the ear half covered
-    pg(c, [[hx - 13 * s, hy + (o.lady ? 13 : 9) * s], [hx - 17.5 * s, hy + 2 * s], [hx - 16 * s, hy - 10 * s], [hx - 7 * s, hy - 18 * s], [hx + 5 * s, hy - 17.5 * s], [hx + 13.5 * s, hy - 10 * s], [hx + 14 * s, hy - 5 * s], [hx + 8 * s, hy - 9 * s], [hx + 3 * s, hy - 6 * s], [hx + 1 * s, hy + (o.lady ? 5 : 1) * s], [hx - 5 * s, hy + (o.lady ? 11 : 8) * s]], col.hair, { round: 5 * s });
-    if (o.lady) { fe(c, hx - 16 * s, hy - 4 * s, 7.5 * s, 8 * s, col.hair); ln(c, hx - 11 * s, hy + 5 * s, hx + 1 * s, hy - 12 * s, 0.7 * s, shadeC(col.hair, 0.8)); ln(c, hx - 8 * s, hy + 8 * s, hx + 6 * s, hy - 11 * s, 0.7 * s, shadeC(col.hair, 0.8)); }
-  } else {
-    pg(c, [[hx - 15 * s, hy + 7 * s], [hx - 16 * s, hy - 5 * s], [hx - 10 * s, hy - 13 * s], [hx, hy - 15.5 * s], [hx + 8 * s, hy - 13.5 * s], [hx + 3 * s, hy - 11 * s], [hx - 4 * s, hy - 10 * s], [hx - 8 * s, hy - 4 * s], [hx - 7 * s, hy + 7 * s]], col.hair); // thinning hair, a bare brow
-    if (o.skirt) fe(c, hx - 13 * s, hy - 3 * s, 5 * s, 5.5 * s, col.hair); // a small bun low at the back
-  }
-  if (!o.noArm) arm(swing, false);
-  c.restore();
-  c.restore();
-  LOOK.ink = inkWas;
-}
-const JOHN_COL = { coat: '#6a5646', legs: '#3e3833', skin: '#e2b9a0', hair: '#cfcac2', hat: '#333' };
-function johnCol(grey) { return { coat: greyOf(JOHN_COL.coat, grey), legs: greyOf(JOHN_COL.legs, grey), skin: greyOf(JOHN_COL.skin, grey * 0.6), hair: JOHN_COL.hair, hat: '#333' }; }
-
-// John's head and shoulders, facing us. shut: 1 = eyes closed. bottom: where his body is cut off.
-function johnFront(c, cx, hy, bottom, shut, glad = 0, pain = 0) { // glad: 0..1, his mouth and brows easing into a smile; pain: eyes screwed shut
-  pg(c, [[cx - 120, bottom], [cx - 110, hy + 120], [cx - 60, hy + 86], [cx + 60, hy + 86], [cx + 110, hy + 120], [cx + 120, bottom]], greyOf('#5d4b3d', tune.johnGrey)); // waistcoat and shoulders
-  pg(c, [[cx - 26, hy + 86], [cx, hy + 142], [cx + 26, hy + 86]], '#e6ded0'); // shirt collar
-  rr(c, cx + 44, hy + 142, 12, 16, 2, '#a8645a'); rr(c, cx + 44, hy + 156, 12, 10, 2, '#6d7f96'); rr(c, cx + 44, hy + 134, 12, 9, 2, '#2a2420'); // the embroidered tin soldier
-  rr(c, cx - 18, hy + 52, 36, 40, 10, '#d8b39e'); // neck
-  fe(c, cx, hy, 62, 72, '#e0bba5'); // head
-  pg(c, [[cx - 64, hy + 10], [cx - 66, hy - 30], [cx - 40, hy - 68], [cx, hy - 76], [cx + 40, hy - 68], [cx + 66, hy - 30], [cx + 64, hy + 10], [cx + 56, hy - 24], [cx + 30, hy - 50], [cx - 30, hy - 50], [cx - 56, hy - 24]], '#cfc9c0'); // grey hair
-  fe(c, cx - 64, hy + 6, 10, 16, '#d6ae98'); fe(c, cx + 64, hy + 6, 10, 16, '#d6ae98'); // ears
-  if (pain > 0.5) { [-1, 1].forEach(d => { const x = cx + d * 22; c.strokeStyle = '#4a3a32'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - d * 9, hy - 2); c.lineTo(x + d * 6, hy + 4); c.lineTo(x - d * 9, hy + 9); c.stroke(); }); } // screwed shut
-  else if (shut > 0.5) { ln(c, cx - 30, hy + 4, cx - 14, hy + 4, 3, '#4a3a32'); ln(c, cx + 14, hy + 4, cx + 30, hy + 4, 3, '#4a3a32'); }
-  else { fe(c, cx - 22, hy + 4, 5, 5.5, '#2a211c'); fe(c, cx + 22, hy + 4, 5, 5.5, '#2a211c'); }
-  const ez = glad * 5, pz = pain * 8; ln(c, cx - 36, hy - 8 - ez + pz * 0.6, cx - 10, hy - 14 - ez - pz * 0.5, 5, '#9a948c'); ln(c, cx + 10, hy - 14 - ez - pz * 0.5, cx + 36, hy - 8 - ez + pz * 0.6, 5, '#9a948c'); // tired, heavy brows; knotted up in pain
-  ln(c, cx - 6, hy - 4, cx - 2, hy + 4, 2, '#b68b76'); // the crease between the brows
-  pg(c, [[cx - 4, hy + 6], [cx + 6, hy + 26], [cx - 6, hy + 28]], '#c99d88'); // nose
-  if (glad > 0.01) { c.strokeStyle = '#7d5747'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 16 - glad * 5, hy + 44 - glad * 5); c.quadraticCurveTo(cx, hy + 44 + glad * 11, cx + 16 + glad * 5, hy + 44 - glad * 5); c.stroke(); [-1, 1].forEach(d => ln(c, cx + d * 40, hy + 2, cx + d * 47, hy - 2 + 1, 1.6, `rgba(150,100,80,${0.6 * glad})`)); }
-  else ln(c, cx - 16, hy + 44, cx + 16, hy + 44, 3, '#7d5747'); // mouth, flat
-  ln(c, cx - 40, hy + 22, cx - 34, hy + 38, 2, 'rgba(150,100,80,0.5)'); ln(c, cx + 40, hy + 22, cx + 34, hy + 38, 2, 'rgba(150,100,80,0.5)');
 }
 
 // A camera on the character: centre (fx, fy) in world px, zoom z, kept inside the world.
@@ -280,34 +187,36 @@ function streetView(S) {
   const Z = tune.streetZoom, dX = doorX(), span = streetSpeed() * tune.revealTime;
   const k = ease(clamp((S.x - (dX - span)) / span, 0, 1));
   const z = lerp(Z, 1, k);
-  const fx = lerp(Math.max(S.x + (S.lead ?? 50), W / 2 / Z), dX - 20, k), fy = lerp(H - H / 2 / Z, H / 2, k);
+  const fx = lerp(Math.max(S.x + (S.lead ?? 50), W / 2 / Z), dX + 70, k), fy = lerp(H - H / 2 / Z, H / 2, k);
   return { fx, fy, z, left: fx - W / 2 / z };
 }
 function dayInit() {
-  return { scene: 'opening', sub: {}, t: 0, trans: null, done: {}, garden: { x: 245, mode: 'door', mt: 0, level: 0, shown: 0, cam: { x: 330, y: 470, z: tune.gardenZoom } }, street: null, deskT: 0 };
+  return { scene: 'opening', sub: {}, t: 0, trans: null, done: {}, garden: { x: GARDEN.inX, mode: 'in', mt: 0, grow: 0, look: 0, bow: 0, ph: 0, cam: { ...GARDEN.view } }, street: null, deskT: 0 };
 }
 function streetInit() {
   const crowd = [];
   for (let i = 0; i < tune.crowd; i++) {
     const depth = rng(), dir = rng() < 0.5 ? -1 : 1, woman = rng() < 0.42;
     crowd.push({ x: -200 + rng() * 1700, y: 580 + depth * 56, h: 150 + depth * 34 + rng() * 10, dir, v: tune.crowdSpeed * (0.8 + rng() * 0.45), ph: rng() * 6,
-      woman, bag: rng() < 0.35, hat: woman ? '' : ['cap', 'bowler', 'top', ''][Math.floor(rng() * 4)], g: 0.38 + rng() * 0.25 });
+      woman, bag: rng() < 0.35, hat: woman ? '' : ['cap', 'cap', 'cap', 'bowler', 'cap', 'bowler', 'top', ''][Math.floor(rng() * 8)], g: 0.38 + rng() * 0.25, pair: rng() < tune.pairShare ? (rng() < 0.5 ? 'couple' : 'child') : '' });
   }
   crowd.sort((a, b) => a.y - b.y);
-  return { x: STREET.startX, walking: false, ph: 0, crowd, stopT: -1, stepT: 0, clockT: -1, tockT: 0 };
+  return { x: STREET.startX, walking: false, ph: 0, crowd, stopT: -1, stepT: 0, clockT: -1, tockT: 0, bump: -1, cart: null };
 }
 function startTrans(to, kind) { const D = state.day; D.trans = { to, kind, k: 0, dur: kind === 'fade' ? tune.fadeTime : kind === 'match' ? tune.matchTime : tune.slideTime }; }
 function music(name, ...a) { if (audio && !muted) SFX[name](audio, ...a); }
 // Which piece of music runs under the scene: the orphanage has its own, so do the memories of Mary;
 // the music box and the last smile are heard alone; everything else is John's present.
-const ORPHAN_SCENES = new Set(['yard', 'hands', 'window']), MARY_SCENES = new Set(['memory', 'bulbs']);
+const ORPHAN_SCENES = new Set(['yard', 'hands', 'window']), MARY_SCENES = new Set(['memory', 'bulbs', 'scarf', 'sew', 'wishes', 'lastpage']);
 function musicTrack() {
   const D = state.day; if (!D || !D.sub) return 'present';
   const m = name => D.sub[name] && D.sub[name].m;
   if (ORPHAN_SCENES.has(D.scene) || (D.scene === 'walk' && (['shift', 'mother'].includes(m('walk')) || (m('walk') === 'walk' && D.sub.walk.way > tune.walkTime - tune.orphanLead)))) return 'orphan';
+  if (D.scene === 'memwin') return D.t < 2.2 ? 'orphan' : null; // the grey pane keeps the orphanage's music until she comes
+  if (D.scene === 'horse' && D.sub.horse && D.sub.horse.swings > 0) return null; // the rocking plays her waltz by itself
   if (D.scene === 'memory') return m('memory') === 'glow' ? 'mary' : null; // with the horse, the music waits for its rocking
   if (MARY_SCENES.has(D.scene) || (D.scene === 'cleared' && !['walk', 'walk2'].includes(m('cleared')))) return 'mary';
-  if (['wedding', 'clouds', 'smile'].includes(D.scene) || (D.scene === 'drawer' && m('drawer') === 'play')) return null; // the music box, the clouds' slowing waltz, and his last smile have their own
+  if (['wedding', 'clouds', 'smile', 'farewell', 'tulips', 'dust', 'faraway'].includes(D.scene) || (D.scene === 'drawer' && m('drawer') === 'play')) return null; // the music box, the clouds' slowing waltz, and his last smile have their own
   return 'present';
 }
 // The day's sound: ambience level, street murmur and music level, read by the main loop.
@@ -316,7 +225,7 @@ function dayAmbience() {
   if (DAY1_SOUND[D.scene]) return DAY1_SOUND[D.scene](D);
   const hushed = D.hush && state.t < D.hush;
   let mur = 0;
-  if (D.scene === 'garden' && G.level >= 3) mur = 0.6 * clamp((G.mt - tune.gardenLinger) / tune.gardenAfter, 0, 1); // the street is heard before it is seen
+  if (D.scene === 'garden' && G.mode === 'end') mur = 0.6 * clamp(G.mt / tune.lookAfter, 0, 1); // the street is heard before it is seen
   if (D.scene === 'garden' && D.trans) mur = 0.6;
   if (D.scene === 'street') mur = S && S.stopT >= 0 ? 0.6 * (1 - clamp(S.stopT / tune.doorPause, 0, 1)) : 0.6;
   return { lvl: hushed ? 0 : 0.45, mur: hushed ? 0 : mur, mus: hushed ? 0 : 1 };
@@ -340,39 +249,51 @@ function updateDay(dt) {
     if (D.t >= eyesAt()) once('eyes', () => { events.push({ type: 'eyes' }); D.hush = state.t + tune.hushTime; if (audio) SFX.cutMusic(audio); }); // waking: a hard silence
     const pushAt = eyesAt() + tune.bedAfterEyes;
     D.bedPush = ease(clamp((D.t - pushAt) / tune.bedPushTime, 0, 1)); // he looks at her pillow; the camera goes to her tulip
-    if (D.t >= pushAt + tune.bedPushTime) { // match cut: her yellow tulip dissolves into a grey one in his garden
-      const G = D.garden; G.mode = 'hold'; G.mt = 0; G.cam = { x: 904, y: 556, z: tune.matchGardenZoom };
+    if (D.t >= pushAt + tune.bedPushTime) { // match cut: her yellow tulip dissolves into a green shoot in his garden
+      const G = D.garden; G.mode = 'hold'; G.mt = 0; G.cam = { x: GARDEN.fx, y: GARDEN.fy - 58, z: tune.matchGardenZoom };
       startTrans('garden', 'match');
     }
-  } else if (D.scene === 'garden') {
-    const G = D.garden; G.mt += dt;
-    if (G.mode === 'hold') { if (G.mt >= tune.matchHold) { G.mode = 'door'; G.mt = 0; } }
-    else if (G.mode === 'door') { if (G.mt > 0.2) once('door', () => sfx('creak')); if (G.mt >= tune.doorTime) { G.mode = 'walk'; G.mt = 0; } }
-    else if (G.mode === 'walk') {
-      G.x = Math.min(tune.gardenStopX, G.x + tune.gardenWalkSpeed * dt);
-      G.step = (G.step || 0) + dt; if (G.step > 0.45) { G.step = 0; sfx('step'); }
-      if (G.x >= tune.gardenStopX) { G.mode = 'idle'; G.mt = 0; }
-    } else if (G.mode === 'idle') {
-      const onBed = ptr.tapped; // a click anywhere in the garden frame
-      if (G.level < 3 && (onBed || pressed('Space') || pressed('Enter'))) { G.mode = 'tend'; G.mt = 0; events.push({ type: 'tend', level: G.level + 1 }); }
-      if (G.level >= 3 && G.mt >= (tune.gardenLinger + tune.gardenAfter) * (isDay3() ? 0.8 : 1)) startTrans('chair', 'slide');
-    } else if (G.mode === 'tend') {
-      G.beat = (G.beat || 0) + dt; if (G.beat > 0.5) { G.beat = 0; sfx('pat'); }
-      if (G.mt >= tune.tendTime) { G.mode = 'idle'; G.mt = 0; G.level += isDay3() ? 3 : 1; music('waltz', G.level - 1, tune.musicVol); } // on Day 3 his hands know the way: one spell does it // a piece of the wedding waltz on a music box
-    }
-    G.shown += (G.level - G.shown) * Math.min(1, dt * 1.6); // the yellow comes in softly
-    // the camera stays close on John; it pulls back only when the whole garden has turned yellow
-    let tx = G.x + 140, ty = 470, tz = tune.gardenZoom;
-    if (G.mode === 'hold') { tx = 904; ty = 556; tz = tune.matchGardenZoom; }
-    if (G.mode === 'door') tx = 330;
-    if (G.mode === 'tend') { tx = G.x + 110; ty = 500; tz = tune.tendZoom; }
-    if (G.level >= 3 && G.mode === 'idle' && G.mt >= tune.gardenLinger) { tx = W / 2; ty = H / 2; tz = 1; } // a pause on John first, looking
-    const r = Math.min(1, dt * (G.level >= 3 ? 0.9 : 1.8));
+  } else if (D.scene === 'garden') { // one frame: the winter bed and its shoots, his chair, and hers behind the window
+    const G = D.garden, w = held(), d3 = isDay3(), go = () => { G.x += tune.gardenWalkSpeed * dt; G.ph += dt * 3.6; G.moving = true; G.step = (G.step || 0) + dt; if (G.step > 0.5) { G.step = 0; sfx('step'); } };
+    const rig = tune.rig, his = GARDEN.his - (rig ? GARDEN.stand : 0), walk = (on, stop = 1e9) => { // on the skeleton he gathers speed and slows down before he stops
+      if (!rig) { if (on) go(); return; } G.v = (G.v || 0) + ((on ? Math.min(tune.johnWalkSpeed, 24 + (stop - G.x) * 2.4) : 0) - (G.v || 0)) * Math.min(1, dt * 5); if (!on && G.v < 5) G.v = 0; G.x += G.v * dt; G.moving = G.v > 0; };
+    G.mt += dt; G.moving = false; const to = m => { G.mode = m; G.mt = 0; };
+    if (G.mode === 'hold') { if (G.mt >= tune.matchHold) to('in'); }
+    else if (G.mode === 'in') { if (G.mt > 0.2) once('door', () => sfx('creak')); walk(true); if (G.x >= GARDEN.inX + 36) to('walk1'); } // out of his front door
+    else if (G.mode === 'walk1') { walk(w, GARDEN.bedX); if (G.x >= GARDEN.bedX - 0.5) { G.x = GARDEN.bedX; G.v = 0; to('idle'); } }
+    else if (G.mode === 'idle') { if (act() && G.mt > 0.3) { to('tend'); events.push({ type: 'tend' }); } }
+    else if (G.mode === 'tend') { // hold: he waters the shoots (G.grow: how far the water has soaked in; nothing grows while he stands there)
+      const on = w && G.grow < 1; G.pour = clamp((G.pour || 0) + (on ? dt : -dt) / 0.5, 0, 1);
+      if (G.pour > 0.6) { G.grow = Math.min(1, G.grow + dt / tune.sproutTime); G.beat = (G.beat || 0) + dt; if (G.beat > 0.07) { G.beat = 0; sfx('water'); } }
+      if (G.grow < 1) G.mt = Math.min(G.mt, 1); else if (!G.wet) { G.wet = true; G.mt = 0; music('waltz', d3 ? 2 : 0, tune.musicVol); }
+      if (G.wet && G.mt > 1.6) to('rise');
+    } else if (G.mode === 'rise') { if (G.mt > (rig ? 0.9 : 0.2) && !G.can) { G.can = true; sfx('knock'); } if (G.mt > (rig ? 1.8 : 1)) to('walk2'); } // the can stays by the bed
+    else if (G.mode === 'walk2') { walk(w, his); if (G.x >= his - 0.5) { G.x = his; G.v = 0; to('sit'); if (!rig) sfx('creak'); } }
+    else if (G.mode === 'sit') { if (rig && G.mt > 1.85 && !G.down) { G.down = true; sfx('creak'); } if (G.mt > (rig ? 2.8 : 1.6)) to('look'); }
+    else if (G.mode === 'look') { // from the plain chair outside, he looks in at her window, at her empty one; hold to look
+      if (w && G.mt > 0.5) G.look = Math.min(1, G.look + dt / (tune.lookTime * (d3 ? tune.lookDay3 : 1)));
+      if (G.look >= 1) to(d3 ? 'toher' : 'end');
+    } else if (G.mode === 'toher') { if (G.mt > tune.toHerTime) startTrans('bulbs', 'match'); } // Day 3: the view goes in to her chair, and this time she is there
+    else if (G.mode === 'end') { G.bow = near01(G.mt, 0.6, 2.2); if (G.mt > tune.lookAfter) startTrans(d3 ? 'sign' : 'street', 'slide'); }
+    if (rig) { RIG.garden(G, dt); if (G.j.landed) sfx('step'); }
+    const V = GARDEN.view, N = GARDEN.sat; let tx = V.x, ty = V.y, tz = V.z; // the whole frame, except while he tends and while he looks
+    if (G.mode === 'hold') { tx = GARDEN.fx; ty = GARDEN.fy - 58; tz = tune.matchGardenZoom; }
+    if (G.mode === 'tend') { tx = GARDEN.tend.x; ty = GARDEN.tend.y; tz = tune.sproutZoom; }
+    if (G.mode === 'look' || G.mode === 'end') { const k = ease(G.look); tx = lerp(V.x, N.x, k); ty = lerp(V.y, N.y, k); tz = lerp(V.z, N.z, k); }
+    if (G.mode === 'toher') { tx = GARDEN.hers.x; ty = GARDEN.hers.y; tz = tune.toHerZoom; }
+    const r = Math.min(1, dt * (G.mode === 'tend' ? 1.3 : G.mode === 'toher' ? 2.8 : 1.8));
     G.cam.x += (tx - G.cam.x) * r; G.cam.y += (ty - G.cam.y) * r; G.cam.z += (tz - G.cam.z) * r;
   } else if (D.scene === 'street') {
     if (!D.street) D.street = streetInit();
     const S = D.street, end = doorX();
     S.walking = holding && S.x < end;
+    if (S.bump < 0 && S.x >= STREET.startX + (end - STREET.startX) * tune.bumpAt) { // a man in a hurry knocks his shoulder and does not look back
+      S.bump = 0; sfx('thudSoft'); events.push({ type: 'bump' });
+      S.crowd.push({ x: S.x + 30, y: 669, h: 206, dir: -1, v: tune.crowdSpeed * 1.25, ph: 0, woman: false, bag: true, hat: 'bowler', g: 0.3, pair: '' });
+    }
+    if (S.bump >= 0 && S.bump < 1) { S.bump = Math.min(1, S.bump + dt / tune.bumpTime); S.walking = false; }
+    if (!S.cart && S.x >= streetCenter() + streetSpeed() * tune.streetPhaseB * 0.7) { S.cart = { x: W + 700 }; sfx('creak'); } // a horse and cart cross close to the lens
+    if (S.cart) { S.cart.x -= tune.cartSpeed * dt; S.cart.hoof = (S.cart.hoof || 0) + dt; if (S.cart.hoof > 0.28 && S.cart.x > -900) { S.cart.hoof = 0; sfx('knock'); } }
     S.lead = S.lead ?? 50; S.lead += ((S.walking ? tune.leadRoom : 50) - S.lead) * Math.min(1, dt * 1.1); // room ahead of him, eased
     if (S.walking) {
       S.x = Math.min(end, S.x + streetSpeed() * dt); S.ph += dt * 5; // slow, heavy steps
@@ -408,10 +329,7 @@ function frameFor(name) {
   if (DAY1_FRAME[name]) return DAY1_FRAME[name];
   if (name === 'dawn') return FRAME_BIG;
   if (name === 'bed') return { x: 250, y: 70, w: 780, h: 580 };
-  if (name === 'garden') {
-    const G = D.garden, k = G.level >= 3 ? clamp((tune.gardenZoom - G.cam.z) / (tune.gardenZoom - 1), 0, 1) : 0;
-    return lerpRect(FRAME_MID, FRAME_BIG, ease(k));
-  }
+  if (name === 'garden') return FRAME_BIG;
   if (name === 'street') {
     const S = D.street; if (!S) return FRAME_MID;
     const k = clamp((tune.streetZoom - streetView(S).z) / (tune.streetZoom - 1), 0, 1);
@@ -421,13 +339,12 @@ function frameFor(name) {
 }
 // Draw one scene inside rect r, its content centred in the frame and clipped to it.
 function drawFramed(c, name, t, r, dx = 0, dy = 0, dark = 0) {
-  if (name === 'opening') { c.save(); c.globalAlpha = 1 - dark; DAY_DRAW.opening(c, t); c.restore(); return; } // the title has no frame: it is the page itself
+  if (name === 'opening' || name === 'room') { c.save(); c.globalAlpha = 1 - dark; DAY_DRAW[name](c, t); c.restore(); return; } // the title has no frame: it is the page itself; the house lays out frames of its own
   c.save(); c.translate(dx, dy);
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(r.x + 8, r.y + 10, r.w, r.h); // a soft drop shadow on the page
   c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
   c.translate(r.x + r.w / 2 - W / 2 + state.shake[0], r.y + r.h / 2 - H / 2 + state.shake[1]);
   DAY_DRAW[name](c, t);
-  paper(c);
   c.restore();
   if (dark > 0) { c.fillStyle = `rgba(0,0,0,${dark})`; c.fillRect(r.x, r.y, r.w, r.h); }
   c.strokeStyle = BORDER; c.lineWidth = 5; c.strokeRect(r.x - 2.5, r.y - 2.5, r.w + 5, r.h + 5);
@@ -469,268 +386,4 @@ function drawDay(c) {
   if (kIn > 0) drawFramed(c, D.trans.to, 0, to, v ? 0 : dist * (1 - kIn), -v * dist * (1 - kIn));
 }
 
-const DAY_DRAW = {
-  dawn(c, t) {
-    c.save(); camApply(c, W / 2, lerp(H * 0.64, H * 0.46, ease(t / tune.dawnTime)), tune.dawnZoom, W); // a slow tilt up to the tower
-    c.fillStyle = lin(c, 0, 0, 0, H, null, '#5f6f8e', '#f2c9a0'); c.fillRect(0, 0, W, H);
-    fe(c, W * 0.72, H * 0.74, 70, 70, 'rgba(255,226,170,0.9)');
-    c.fillStyle = rad(c, W * 0.72, H * 0.74, 60, 420, [[0, 'rgba(255,215,160,0.55)'], [1, 'rgba(255,215,160,0)']]); c.fillRect(0, 0, W, H);
-    pg(c, [[0, H * 0.7], [W * 0.3, H * 0.62], [W * 0.6, H * 0.68], [W, H * 0.6], [W, H], [0, H]], '#8a7f8f'); // far hills
-    const tx = W * 0.6, top = H * 0.24; // the church tower
-    rr(c, tx - 40, top, 80, H, 2, '#4d4a5e');
-    pg(c, [[tx - 46, top + 2], [tx, top - 120], [tx + 46, top + 2]], '#433f52', { sharp: true });
-    ln(c, tx, top - 120, tx, top - 150, 3, '#433f52'); ln(c, tx - 9, top - 140, tx + 9, top - 140, 3, '#433f52');
-    rr(c, tx - 20, top + 30, 40, 52, 18, '#2a2733');
-    const sw = Math.sin(t * 2.4) * 0.5 * Math.max(0, 1 - t / 7);
-    c.save(); c.translate(tx, top + 40); c.rotate(sw); pg(c, [[-13, 30], [-10, 8], [0, 2], [10, 8], [13, 30]], '#d1a94e'); c.restore();
-    const roofs = [[-0.02, 0.2, 0.68], [0.17, 0.33, 0.74], [0.31, 0.5, 0.7], [0.66, 0.82, 0.74], [0.8, 1.02, 0.68]];
-    roofs.forEach(([a, b, y0], i) => {
-      const x0 = a * W, x1 = b * W, m = (x0 + x1) / 2, y1 = y0 - 0.18;
-      pg(c, [[x0, H], [x0, y0 * H], [m, y1 * H], [x1, y0 * H], [x1, H]], i % 2 ? '#514a5c' : '#5d5466', { sharp: true });
-      pg(c, [[x0 - 4, y0 * H + 2], [m, y1 * H - 4], [x1 + 4, y0 * H + 2], [x1 - 6, y0 * H + 10], [m, y1 * H + 6], [x0 + 6, y0 * H + 10]], '#eef0f4');
-      rr(c, m + 30, y1 * H + 10, 16, 40, 2, '#463f50');
-      rr(c, m - 14, y0 * H + 46, 14, 18, 2, 'rgba(255,205,130,0.85)');
-    });
-    const rx = W * 0.1, ry = H * 0.62; // the rooster on a fence post
-    rr(c, rx - 8, ry, 16, H, 2, '#3a2f29'); ln(c, 0, ry + 40, W * 0.25, ry + 44, 5, '#3a2f29');
-    const crow = t > 0.4 && t < 2.3 ? 1 : 0;
-    c.save(); c.translate(rx, ry); c.rotate(-0.25 * crow);
-    fe(c, 0, -22, 22, 16, '#2c2421');
-    pg(c, [[-16, -28], [-44, -60], [-34, -26], [-50, -42], [-28, -14]], '#241d1a');
-    ln(c, 12, -30, 20, -52, 11, '#2c2421'); fe(c, 22, -56, 9, 8, '#2c2421');
-    pg(c, [[18, -64], [23, -72], [26, -63]], '#9b2f22'); pg(c, [[30, -57], [38 + crow * 3, -55 - crow * 4], [30, -52]], '#c99232');
-    ln(c, -5, -8, -5, 0, 3, '#2c2421'); ln(c, 5, -8, 5, 0, 3, '#2c2421');
-    c.restore();
-    c.restore();
-    snowfall(c, 40, 22, 0.5);
-    softVignette(c, 0.3);
-  },
-  clock(c, t) { // the church tower's clock, close: stone, snow, hands running from seven to eight
-    const cx = W / 2, cy = H / 2;
-    c.fillStyle = lin(c, 0, cy - 160, 0, cy + 160, null, '#6f6c72', '#55525a'); c.fillRect(cx - 200, cy - 200, 400, 400);
-    c.strokeStyle = 'rgba(30,28,34,0.25)'; c.lineWidth = 2; for (let y = cy - 200; y < cy + 200; y += 34) { c.beginPath(); c.moveTo(cx - 200, y); c.lineTo(cx + 200, y); c.stroke(); }
-    fe(c, cx, cy, 118, 118, '#3c3944'); fe(c, cx, cy, 104, 104, '#e9e2d0');
-    for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; ln(c, cx + Math.sin(an) * 84, cy - Math.cos(an) * 84, cx + Math.sin(an) * 96, cy - Math.cos(an) * 96, i % 3 ? 3 : 6, '#3a3640'); }
-    const k = ease(clamp(t / tune.clockInsertTime, 0, 1)), mn = (5 + k * 60) / 60, hr = (7 + mn) / 12;
-    c.save(); c.translate(cx, cy); c.rotate(hr * Math.PI * 2); pg(c, [[-5, 8], [0, -58], [5, 8]], '#2a2730'); c.restore();
-    c.save(); c.translate(cx, cy); c.rotate(mn * Math.PI * 2); pg(c, [[-3.5, 10], [0, -86], [3.5, 10]], '#2a2730'); c.restore();
-    fe(c, cx, cy, 7, 7, '#2a2730');
-    pg(c, [[cx - 124, cy - 112], [cx + 124, cy - 112], [cx + 110, cy - 102], [cx - 110, cy - 102]], '#eef0f4'); // snow on the ledge
-    coolGrade(c, 0.4);
-    snowfall(c, 30, 30, 0.7);
-  },
-  bed(c, t) {
-    // seen from the ceiling: cold, still, blue-grey; one warm spot, the tulip on her pillow
-    c.fillStyle = '#2f3846'; c.fillRect(0, 0, W, H);
-    const rk = ease(clamp(t / tune.bedRevealTime, 0, 1)); // the reveal: her tulip first, then John alone beside it
-    const pk = state.day.bedPush || 0; // the end: back to her tulip, for the match cut
-    c.save(); camApply(c, lerp(lerp(782, 640, rk), 782, pk), lerp(lerp(210, 250, rk), 205, pk), lerp(lerp(tune.bedRevealZoom, tune.bedZoom, rk) + t * 0.02, tune.matchBedZoom, pk), W);
-    for (let x = 0; x < W; x += 64) { c.fillStyle = x / 64 % 2 ? '#323c4b' : '#2c3542'; c.fillRect(x, 0, 64, H); }
-    rr(c, 300, 300, 680, 360, 14, '#3a3d52'); // a worn rug
-    rr(c, 320, 160, 110, 110, 6, '#4a4f5c'); // the bedside table and its cold lamp
-    fe(c, 375, 205, 26, 26, '#5d6370'); fe(c, 375, 205, 12, 12, '#7c8290');
-    rr(c, 440, 100, 400, 560, 12, '#4b5464'); // bed frame
-    rr(c, 440, 100, 400, 36, 10, '#262c36'); // iron headboard
-    rr(c, 456, 140, 368, 506, 10, '#aeb6c2'); // sheet
-    rr(c, 474, 156, 156, 78, 26, '#cdd3dc'); rr(c, 650, 156, 156, 78, 26, '#cdd3dc'); // pillows
-    // her pillow: smooth, the small tulip embroidered in its corner
-    ln(c, 782, 226, 782, 206, 2, '#6f8a5c'); pg(c, [[782, 224], [772, 210], [774, 208], [782, 218]], '#7f9a66'); pg(c, [[782, 222], [792, 212], [790, 210], [782, 216]], '#7f9a66'); // stem and two leaves
-    pg(c, [[774, 206], [772, 193], [777, 197], [782, 189], [787, 197], [792, 193], [790, 206], [786, 210], [778, 210]], '#e7c24a'); ln(c, 782, 197, 782, 207, 1.2, 'rgba(176,130,30,0.8)'); // the cup of a tulip, three points, in yellow thread
-    // the blanket: raised over John on the left, flat on the right
-    rr(c, 456, 262, 368, 384, 12, '#5a6a80');
-    rr(c, 456, 262, 368, 24, 8, '#c5ccd6'); // the turned-down sheet
-    fe(c, 552, 420, 74, 170, 'rgba(120,140,165,0.45)'); // his body under it
-    c.strokeStyle = 'rgba(40,50,65,0.5)'; c.lineWidth = 2; [330, 430, 530].forEach(y => { c.beginPath(); c.moveTo(480, y); c.quadraticCurveTo(560, y + 18, 620, y - 4); c.stroke(); });
-    // John's face on his pillow
-    const fx = 552, fy = 205;
-    fe(c, fx, fy - 6, 40, 36, '#bfbab4'); // grey hair against the pillow
-    fe(c, fx, fy + 8, 30, 34, '#d9b7a3');
-    const open = t >= eyesAt();
-    const look = clamp((t - eyesAt() - 0.7) / 0.6, 0, 1) * 4; // his eyes turn to her pillow
-    if (open) { fe(c, fx - 11 + look, fy + 6, 3, 3.4, '#2a211c'); fe(c, fx + 11 + look, fy + 6, 3, 3.4, '#2a211c'); }
-    else { ln(c, fx - 16, fy + 6, fx - 7, fy + 7, 2, '#6b4f43'); ln(c, fx + 7, fy + 7, fx + 16, fy + 6, 2, '#6b4f43'); }
-    ln(c, fx - 17, fy - 1, fx - 6, fy - 4, 3, '#8f8a84'); ln(c, fx + 6, fy - 4, fx + 17, fy - 1, 3, '#8f8a84'); // tired brows
-    fe(c, fx, fy + 15, 3.4, 4, '#c99d88'); ln(c, fx - 6, fy + 27, fx + 6, fy + 27, 2, '#8d6656');
-    band(c, [[600, 300], [540, 290], [486, 296]], [30, 26, 22], '#7d8aa0'); // his arm in a pyjama sleeve, over the blanket
-    fe(c, 474, 298, 14, 11, '#d9b7a3', 0.2); // the hand, open, on the cold sheet
-    if (state.day.sleepHorse || state.day.n === 2) { toyHorse(c, 566, 352, 0.75, 0, 0.6); band(c, [[640, 330], [590, 340], [530, 330]], [28, 26, 20], '#7d8aa0'); fe(c, 522, 328, 14, 11, '#d9b7a3', 0.2); } // the wooden horse, held
-    // pale cold light from the window, across the bed
-    c.save(); c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(150,175,210,0.13)'; pg(c, [[W, 40], [W, 260], [520, 720], [260, 720]], c.fillStyle);
-    c.restore();
-    c.restore();
-    softVignette(c, 0.55);
-  },
-  garden(c, t) {
-    // close framing: John large, the bed of tulips filling the lower right
-    const G = state.day.garden, warm = 0, GY = 650; // John's world stays grey: only the tulips take colour
-    const cam = G.cam, open = G.mode === 'door' ? ease(G.mt / tune.doorTime) : 1;
-    const near = clamp((cam.z - 1) / (tune.gardenZoom - 1), 0, 1.6);
-    layer(c, c => { // everything behind the tulips, softly out of focus when the camera is close
-      c.save(); camApply(c, cam.x, cam.y, cam.z, W);
-    c.fillStyle = lin(c, 0, 0, 0, H, null, mixc('#7d8185', '#efdcb8', warm), mixc('#9a9d9f', '#f6e7c8', warm)); c.fillRect(0, 0, W, H);
-    if (warm > 0) { c.fillStyle = rad(c, 1100, 120, 20, 700, [[0, `rgba(255,214,140,${0.45 * warm})`], [1, 'rgba(255,214,140,0)']]); c.fillRect(0, 0, W, H); }
-    // low clouds and bare winter trees far behind, paler with distance
-    [[260, 120, 160], [700, 80, 220], [1080, 140, 180]].forEach(([x, y, r], i) => { fe(c, x, y, r, r * 0.28, 'rgba(160,163,166,0.55)'); fe(c, x + r * 0.4, y - 14, r * 0.5, r * 0.22, 'rgba(160,163,166,0.55)'); });
-    [[470, 0.9], [640, 1.1], [905, 0.8], [1150, 1]].forEach(([x, k], i) => {
-      const tc = '#8b8e8f', top = 470 - 230 * k;
-      band(c, [[x, 472], [x + 4, top + 80 * k], [x - 6, top]], [16 * k, 9 * k, 3], tc);
-      [[-1, 0.45], [1, 0.6], [-1, 0.75], [1, 0.3]].forEach(([d, h], j) => { const by = 472 - (472 - top) * h; band(c, [[x, by], [x + d * 40 * k, by - 50 * k], [x + d * 62 * k, by - 66 * k]], [6 * k, 3, 1.5], tc); });
-    });
-    c.fillStyle = lin(c, 0, 250, 0, 480, null, 'rgba(176,184,192,0)', 'rgba(176,184,192,0.55)'); c.fillRect(0, 250, W, 230); // mist
-    // a low fence and the neighbour's wall far behind
-    pg(c, [[0, 470], [W, 470], [W, GY], [0, GY]], '#7f8281');
-    for (let x = 360; x < W + 40; x += 58) { rr(c, x, 400, 14, 120, 3, '#5a5957'); pg(c, [[x, 400], [x + 7, 388], [x + 14, 400]], '#5a5957'); fe(c, x + 7, 391, 9, 4, '#a8abac'); }
-    ln(c, 350, 428, W + 20, 428, 7, '#5a5957'); ln(c, 350, 482, W + 20, 482, 7, '#5a5957');
-    pg(c, [[0, GY - 10], [W, GY - 10], [W, H], [0, H]], '#b4b7b8'); // snow, grey in the overcast
-    // the house at the left, its door
-    rr(c, -60, 120, 400, GY - 110, 4, '#66605e');
-    c.strokeStyle = 'rgba(40,38,38,0.18)'; c.lineWidth = 2; for (let y = 160; y < GY; y += 26) { c.beginPath(); c.moveTo(-60, y); c.lineTo(340, y); c.stroke(); } // weatherboards
-    rr(c, 250, 120, 90, GY - 110, 2, '#59544f'); // the house's shaded side
-    rr(c, 240, 10, 40, 90, 2, '#4a4644'); rr(c, 234, 4, 52, 12, 2, '#3f3c3b'); // chimney
-    fe(c, 268, -26, 26, 14, 'rgba(150,152,155,0.5)'); fe(c, 290, -52, 34, 16, 'rgba(150,152,155,0.35)');
-    pg(c, [[-80, 130], [140, 20], [360, 130], [360, 142], [-80, 142]], '#3f3c3b', { round: 4 });
-    rr(c, 30, 200, 120, 130, 4, '#3a3536'); rr(c, 22, 328, 136, 12, 3, '#77726e'); // window and its sill rr(c, 38, 208, 104, 114, 2, '#5a5d6a'); ln(c, 90, 208, 90, 322, 4, '#3a3536'); ln(c, 38, 265, 142, 265, 4, '#3a3536');
-    rr(c, 180, GY - 300, 130, 300, 4, '#211b19'); // the doorway
-    rr(c, 180, GY - 300, 130 * (1 - open * 0.82), 300, 4, '#4a4440'); if (open < 0.3) { rr(c, 196, GY - 280, 98, 110, 4, '#433d3a'); rr(c, 196, GY - 150, 98, 120, 4, '#433d3a'); } fe(c, 180 + 112 * (1 - open * 0.82), GY - 150, 6, 6, '#8d8a84');
-    rr(c, 168, GY - 10, 154, 14, 3, '#6f6c6a'); // the step
-      c.restore();
-    }, near * tune.dofBlur);
-    c.save(); camApply(c, cam.x, cam.y, cam.z, W);
-    // the tulip bed
-    rr(c, 400, GY - 26, 900, 56, 22, '#4a4542');
-    const lv = G.shown;
-    const petal = lv < 1 ? mixc('#707074', '#efe3a6', lv) : lv < 2 ? mixc('#efe3a6', '#f2cf52', lv - 1) : mixc('#f2cf52', '#ffbf12', lv - 2);
-    const petalD = shadeC(petal);
-    const stem = mixc('#5f6461', '#5f8a45', Math.min(1, lv / 2)), droop = Math.max(0, 1 - lv / 3);
-    const glow = G.mode === 'idle' && G.level < 3 ? 0.08 + 0.07 * Math.sin(state.t * 3) : 0;
-    if (glow) { c.fillStyle = rad(c, 860, 560, 40, 520, [[0, `rgba(255,240,200,${glow})`], [1, 'rgba(255,240,200,0)']]); c.fillRect(360, 300, W, 420); }
-    for (let i = 0; i < 12; i++) {
-      const x = 450 + i * 70 + (i % 2) * 10, base = GY - 6, hgt = 130 + (i % 3) * 22;
-      const tipX = x + droop * (34 + (i % 2) * 10), tipY = base - hgt + droop * 44;
-      pg(c, [[x - 3, base], [x - 36, base - 62], [x - 6, base - 30]], stem); pg(c, [[x + 3, base], [x + 32, base - 54], [x + 6, base - 24]], stem);
-      c.strokeStyle = stem; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, base); c.quadraticCurveTo(x, base - hgt * 0.75, tipX, tipY); c.stroke();
-      c.save(); c.translate(tipX, tipY); c.rotate(droop * 1.9);
-      pg(c, [[-17, 4], [-19, -24], [-7, -13], [0, -29], [7, -13], [19, -24], [17, 4], [0, 12]], petal);
-      pg(c, [[-7, -13], [0, -29], [7, -13], [0, 8]], petalD);
-      c.restore();
-    }
-    // John: out of the door, to the middle of the garden, bending to work
-    if (G.mode !== 'door' || open > 0.5) {
-      const tending = G.mode === 'tend', bend = tending ? Math.sin(Math.min(1, G.mt / tune.tendTime) * Math.PI) : 0;
-      person(c, { x: G.x, y: GY + 4, h: 330, f: 1, ph: G.x / 26, moving: G.mode === 'walk', bend: bend * 0.9, col: johnCol(tune.johnGrey), face: true, moustache: true, stoop: tune.johnStoop, t: state.t });
-    }
-    c.restore();
-    layer(c, c => gardenForeground(c, cam.x * cam.z), tune.fgBlur);
-    coolGrade(c, 0.4);
-    snowfall(c, 70, 38, 0.75);
-    softVignette(c, 0.3);
-  },
-  street(c, t) {
-    const D = state.day, S = D.street || streetInit();
-    if (!D.street) D.street = S;
-    const V = streetView(S), cam = V.left, w = streetWarmth(S), dX = doorX(), wx = dX - 300, ww = 560;
-    const near = clamp((V.z - 1) / (tune.streetZoom - 1), 0, 1);
-    layer(c, c => { // the facades, softly out of focus while the camera is close on John
-    // sky and the street, ash grey warming to a soft yellow near the workshop
-    c.fillStyle = lin(c, 0, 0, 0, 420, null, '#828282', '#9a9a9a'); c.fillRect(0, 0, W, H);
-    c.save(); c.translate(-cam * 0.35, 0); // distant rooftops
-    for (let i = -1; i < 14; i++) { const x = i * 260; pg(c, [[x, 330], [x + 130, 250 + (i % 3) * 20], [x + 260, 330]], '#747474'); }
-    c.restore();
-    c.save(); camApply(c, V.fx, V.fy, V.z, 1e6);
-    // the facades along the pavement
-    let x = -120, i = 0;
-    while (x < dX - 300) {
-      const bw = 220 + hash(i, 61) * 110, bh = 230 + hash(i, 62) * 90, mid = x + bw / 2;
-      const bwarm = 0; // the rest of the street never warms
-      const base = ['#686868', '#5e5e5e', '#717171', '#646464'][i % 4], warmBase = ['#b07a5e', '#a88b6a', '#9c6f58', '#b39470'][i % 4];
-      rr(c, x, 560 - bh, bw - 6, bh, 2, mixc(base, warmBase, bwarm));
-      rr(c, x + bw - 6 - bw * 0.14, 560 - bh, bw * 0.14, bh, 0, shadeC(base, 0.86)); // the side in shadow
-      c.strokeStyle = 'rgba(30,32,36,0.14)'; c.lineWidth = 2; for (let y = 560 - bh + 20; y < 560; y += 22) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + bw - 6, y); c.stroke(); }
-      rr(c, x - 4, 560 - bh - 12, bw + 2, 14, 2, '#545454'); // cornice
-      rr(c, x + 30, 560 - bh - 46, 18, 36, 2, '#575757'); rr(c, x + bw - 70, 560 - bh - 40, 16, 30, 2, '#575757'); // chimneys
-      const win = '#4c4c4c', ww3 = (bw - 80) / 3;
-      for (let r = 0; r < 2; r++) for (let q = 0; q < 3; q++) {
-        const wx0 = x + 22 + q * (bw - 50) / 3, wy0 = 560 - bh + 30 + r * 80;
-        rr(c, wx0, wy0, ww3, 50, 2, win); ln(c, wx0 + ww3 / 2, wy0 + 2, wx0 + ww3 / 2, wy0 + 48, 2, '#5c5c5c');
-        rr(c, wx0 - 4, wy0 + 50, ww3 + 8, 6, 2, '#7a7a7a'); // sill
-      }
-      rr(c, mid - 18, 480, 36, 80, 2, '#424242');
-      x += bw; i++;
-    }
-    c.fillStyle = lin(c, 0, 180, 0, 560, null, 'rgba(150,158,170,0.45)', 'rgba(150,158,170,0.05)'); c.fillRect(cam - 60, 180, W + 120, 380); // mist on the upper floors
-    // the toy workshop: warm brick, a wide window of little panes lit from inside, the old sign
-    rr(c, wx, 250, ww, 310, 2, mixc('#686868', '#a5583f', w));
-    rr(c, wx - 6, 236, ww + 12, 18, 2, mixc('#545454', '#6a3d2c', w));
-    rr(c, wx + 160, 268, 240, 50, 6, mixc('#777', '#e9d4a0', w)); // the faded sign board
-    person(c, { x: wx + 280, y: 312, h: 36, f: 1, ph: 0, moving: 0, col: { coat: mixc('#666', '#b23a2a', w), legs: mixc('#555', '#2f4d77', w), skin: mixc('#999', '#e2b9a0', w), hair: '#222', hat: mixc('#444', '#1e1a17', w) }, hat: 'top' });
-    rr(c, wx + 30, 340, 200, 150, 4, mixc('#5a5a5a', '#f3c870', w)); // the shop window
-    c.strokeStyle = mixc('#4a4a4a', '#5e3a26', w); c.lineWidth = 5;
-    for (let q = 1; q < 4; q++) { c.beginPath(); c.moveTo(wx + 30 + q * 50, 340); c.lineTo(wx + 30 + q * 50, 490); c.stroke(); }
-    for (let r = 1; r < 3; r++) { c.beginPath(); c.moveTo(wx + 30, 340 + r * 50); c.lineTo(wx + 230, 340 + r * 50); c.stroke(); }
-    fe(c, wx + 90, 470, 14, 18, mixc('#4a4a4a', '#8a5a33', w)); fe(c, wx + 170, 466, 10, 22, mixc('#4a4a4a', '#9b3226', w)); // toys in the window
-    rr(c, wx + 270, 400, 90, 160, 4, mixc('#4f4f4f', '#4a2f20', w)); // the big dark door
-    fe(c, wx + 345, 482, 5, 5, mixc('#888', '#d1a94e', w));
-    rr(c, wx + 390, 340, 140, 150, 4, mixc('#5a5a5a', '#f3c870', w * 0.8));
-    // beyond: more of the street
-    for (let k = 0; k < 4; k++) rr(c, wx + ww + 6 + k * 250, 300 + (k % 2) * 30, 244, 260, 2, '#636363');
-      c.restore();
-    }, near * tune.dofBlur);
-    c.save(); camApply(c, V.fx, V.fy, V.z, 1e6);
-    // pavement and street
-    rr(c, cam - 60, 556, W + 120, 10, 0, '#5f5f5f'); // kerb
-    pg(c, [[cam - 50, 560], [cam + W + 50, 560], [cam + W + 50, H + 40], [cam - 50, H + 40]], '#767676');
-    for (let k = Math.floor((cam - 50) / 80); k < (cam + W + 50) / 80; k++) ln(c, k * 80, 562, k * 80 - 30, H, 2, '#686868');
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.restore();
-    // gas lamps along the pavement, unlit in the day
-    for (let k = Math.floor((cam - 100) / 460); k < (cam + W + 100) / 460; k++) {
-      const lx = k * 460 + 120; if (Math.abs(lx - (wx + 280)) < 320) continue;
-      rr(c, lx - 4, 380, 8, 186, 3, '#3f3f3f'); rr(c, lx - 13, 562, 26, 8, 2, '#3a3a3a');
-      pg(c, [[lx - 14, 350], [lx + 14, 350], [lx + 10, 384], [lx - 10, 384]], '#6a6a6a'); pg(c, [[lx - 17, 352], [lx, 338], [lx + 17, 352]], '#3f3f3f');
-    }
-    { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(70,96,128,0.35)'; c.fillRect(cam - 60, -100, W + 120, H + 200); c.restore(); } // the cool grade, under the workshop's light
-    // a soft warm light that belongs to the workshop alone, growing as he nears it
-    if (w > 0) { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = rad(c, wx + 280, 400, 40, tune.workshopGlow, [[0, `rgba(255,200,110,${0.9 * w})`], [0.6, `rgba(255,200,110,${0.35 * w})`], [1, 'rgba(255,200,110,0)']]); c.fillRect(wx - 600, 0, ww + 1200, H + 40); c.restore(); }
-    // the crowd: ash grey, faceless; John among them, the only one with colour
-    const all = S.crowd.map(p => ({ p })).concat([{ john: true, y: 664 }]);
-    all.sort((a, b) => (a.john ? a.y : a.p.y) - (b.john ? b.y : b.p.y));
-    for (const e of all) {
-      if (e.john) { person(c, { x: S.x, y: 664, h: 196, f: 1, ph: S.ph, moving: S.walking, col: johnCol(tune.johnGrey), face: true, moustache: true, stoop: tune.johnStoop }); continue; }
-      const p = e.p, g = Math.round(78 + p.g * 70), gc = `rgb(${g},${g + 3},${g + 9})`, gd = `rgb(${g - 30},${g - 27},${g - 21})`;
-      person(c, { x: p.x, y: p.y, h: p.h, f: p.dir, ph: p.ph, moving: 1, skirt: p.woman, hat: p.hat, face: false, bag: p.bag ? gd : null, col: { coat: gc, legs: gd, skin: `rgb(${g + 25},${g + 25},${g + 25})`, hair: gd, hat: gd, shirt: `rgb(${g + 45},${g + 45},${g + 45})` } });
-    }
-    // before the first step: a soft ring under his feet invites the hold
-    if (!S.walking && S.x === STREET.startX) { const sx = S.x, a = 0.25 + 0.2 * Math.sin(state.t * 3); c.strokeStyle = `rgba(255,240,200,${a})`; c.lineWidth = 3; c.beginPath(); c.ellipse(sx, 668, 50, 13, 0, 0, 7); c.stroke(); }
-    c.restore();
-    layer(c, c => streetForeground(c, S), tune.fgBlur);
-    snowfall(c, 60, 34, 0.6 * (1 - w * 0.6));
-    softVignette(c, 0.3);
-  },
-  desk(c, t, cold = tune.lonelyDesk) { // the lamp and the toys stay warm behind him; he does not
-    const D = state.day, k = ease(Math.min(1, D.deskT / 1.0));
-    c.fillStyle = '#17110d'; c.fillRect(0, 0, W, H);
-    const size = 540, x0 = (W - size) / 2, y0 = (H - size) / 2;
-    const cx = size / 2;
-    c.save(); c.beginPath(); c.rect(x0, y0, size, size); c.clip(); c.translate(x0, y0);
-    const dz = tune.deskZoom + Math.min(0.18, D.deskT * 0.025); c.translate(size / 2, 270); c.scale(dz, dz); c.translate(-size / 2, -270); // head, hands and bench fill the frame
-    // the workshop wall in dim amber, a shelf of old toys behind him
-    c.fillStyle = lin(c, 0, 0, 0, size, null, '#5b4433', '#3a2a1f'); c.fillRect(0, 0, size, size);
-    rr(c, 30, 120, 480, 10, 2, '#7a5636');
-    fe(c, 90, 100, 14, 20, '#4f6f6a'); rr(c, 150, 76, 14, 44, 3, '#8f3a2c'); rr(c, 176, 76, 14, 44, 3, '#8f3a2c'); fe(c, 420, 104, 30, 16, '#a8835a'); rr(c, 470, 70, 4, 50, 1, '#6a4a30');
-    // the lamp's warm pool
-    c.fillStyle = rad(c, 400, 300, 20, 360, [[0, 'rgba(255,190,110,0.32)'], [1, 'rgba(255,190,110,0)']]); c.fillRect(0, 0, size, size);
-    johnFront(c, size / 2, 210 + Math.sin(state.t * 1.6) * 2, size, (state.t % 4.2) < 0.14 ? 1 : 0);
-    // the desk and what is on it
-    rr(c, -10, 400, size + 20, 160, 4, '#7b5534'); rr(c, -10, 400, size + 20, 12, 3, '#946a42');
-    for (let i = 0; i < 6; i++) { const px = 44 + i * 30; fe(c, px, 382, 9, 10, '#d0a26a'); rr(c, px - 9, 390, 18, 22, 6, '#c4955c'); } // the identical figures
-    rr(c, cx - 90, 380, 30, 24, 8, '#e0bba5'); rr(c, cx + 60, 380, 30, 24, 8, '#e0bba5'); // his hands
-    fe(c, cx - 30, 360, 14, 16, '#d6aa6c'); rr(c, cx - 42, 368, 26, 36, 8, '#d6aa6c'); // the figure he is carving
-    ln(c, cx + 20, 392, cx + 70, 388, 4, '#c9c3b5'); ln(c, cx + 70, 388, cx + 96, 386, 7, '#6b4a30'); // knife
-    rr(c, 430, 352, 18, 30, 4, '#a8645a'); rr(c, 430, 380, 18, 22, 3, '#6d7f96'); fe(c, 439, 344, 8, 9, '#cdb6a2'); rr(c, 431, 324, 16, 16, 2, '#2a2420'); // the old tin soldier
-    for (let i = 0; i < 8; i++) { const sx = 300 + hash(i, 71) * 120, sy = 404 + hash(i, 72) * 10; c.strokeStyle = '#d6aa6c'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, 4, 0, 4); c.stroke(); }
-    lonely(c, cold, { pocket: [size / 2, 290, 215, 300] });
-    c.restore();
-    // the frame
-    if (k < 1) { c.fillStyle = `rgba(23,17,13,${1 - k})`; c.fillRect(0, 0, W, H); }
-  },
-};
+const DAY_DRAW = {}; // every scene's picture: day1art.js, day2art.js, day2.js (the chair), day3.js, hospital.js
