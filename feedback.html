@@ -1,0 +1,196 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- The GD's review page: the game beside a form for each scene. It is published with the game (tools/release-web.sh copies the
+     whole folder). Answers stay in this browser until they are exported; nothing is sent anywhere. The game talks to it through
+     the "Review page" block at the end of index.html. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Đánh giá: John Todo List</title>
+<style>
+  :root { --bg: #17130f; --panel: #211b15; --line: #453a2b; --field: #15110d; --ink: #efe3c8; --dim: #b5a283; --gold: #e0ad52; --ok: #8fc48a; --fix: #e8b04f; --redo: #ec8a72; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100dvh; }
+  iframe { width: 100%; height: 100%; border: 0; background: #000; display: block; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  header, footer { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  footer { border: 0; border-top: 1px solid var(--line); }
+  h1 { font: 600 19px/1.3 system-ui, "Segoe UI", sans-serif; margin: 0; }
+  h2 { font: 600 16px/1.3 system-ui, "Segoe UI", sans-serif; margin: 20px 0 6px; color: var(--gold); }
+  p { margin: 4px 0; color: var(--dim); font-size: 14px; }
+  #body { overflow-y: auto; flex: 1; min-height: 0; padding: 4px 16px 20px; }
+  label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 3px; }
+  input[type=text], textarea { width: 100%; background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; font: inherit; }
+  textarea { resize: vertical; min-height: 76px; }
+  button { font: inherit; color: var(--ink); background: #30271d; border: 1px solid var(--line); border-radius: 5px; padding: 6px 11px; cursor: pointer; }
+  button:hover { background: #3e3326; }
+  button.main { background: var(--gold); border-color: var(--gold); color: #201809; font-weight: 600; }
+  button.quiet { background: none; border-color: transparent; color: var(--dim); text-decoration: underline; padding: 6px 4px; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .scene { border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
+  .scene.now { border-color: var(--gold); }
+  .scene > button { display: flex; gap: 9px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; }
+  .id { color: var(--dim); font-size: 13px; min-width: 46px; }
+  .name { flex: 1; }
+  .mark { font-size: 13px; white-space: nowrap; }
+  .mark.ok { color: var(--ok); } .mark.fix { color: var(--fix); } .mark.redo { color: var(--redo); } .mark.note { color: var(--dim); }
+  .form { padding: 0 10px 11px; }
+  .form[hidden] { display: none; }
+  .rate { margin-bottom: 8px; }
+  .rate button[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #1b140b; font-weight: 600; }
+  .go { margin-top: 7px; }
+  #said { min-height: 21px; margin-top: 7px; }
+  @media (max-width: 900px) { body { display: block; height: auto; } iframe { height: 56.25vw; position: sticky; top: 0; z-index: 2; } aside { border: 0; } #body { overflow: visible; } footer { position: sticky; bottom: 0; background: var(--panel); } }
+</style>
+</head>
+<body>
+<iframe id="game" src="index.html?review=1" title="Game John Todo List" allow="autoplay"></iframe>
+<aside>
+  <header>
+    <h1>Đánh giá Chapter 1</h1>
+    <p>Chơi bên cạnh, cảnh đang chơi được viền vàng. Khi bạn gõ nhận xét, game tự dừng. Bấm vào game để chơi tiếp.</p>
+    <p id="count"></p>
+  </header>
+  <div id="body">
+    <label for="who">Người đánh giá</label>
+    <input type="text" id="who" autocomplete="off">
+    <div id="scenes"></div>
+    <h2>Nhận xét chung</h2>
+    <label for="all">Cảm xúc, nhịp kể, âm thanh, chỗ khó hiểu</label>
+    <textarea id="all" rows="6"></textarea>
+  </div>
+  <footer>
+    <div class="row">
+      <button class="main" id="save">Tải file đánh giá</button>
+      <button id="copy">Chép nội dung</button>
+      <button class="quiet" id="clear">Xóa hết</button>
+    </div>
+    <p id="said" role="status">Bài được lưu trên trình duyệt này, chưa gửi đi đâu.</p>
+  </footer>
+</aside>
+<script src="version.js"></script>
+<script>
+'use strict';
+// [flow number, name, the game's scenes in it (the first is where "Chơi cảnh này" starts)]
+const DAYS = [
+  ['Ngày 1', [
+    ['D1.1', 'Xưởng lúc chiều muộn, John đẽo gỗ', ['1:opening', '1:workshop', '1:atbench', '1:carve']],
+    ['D1.2', 'Paul đặt tay lên vai John', ['1:paul']],
+    ['D1.3', 'Điếu thuốc ngoài xưởng', ['1:leave']],
+    ['D1.4', 'Cúi đầu đi bộ', ['1:walk']],
+    ['D1.5', 'Ký ức: mẹ bỏ John lại', ['1:yard', '1:hands']],
+    ['D1.6', 'Ký ức: chờ bên cửa sổ', ['1:window']],
+    ['D1.7', 'Quán rượu', ['1:tavern']],
+    ['D1.8', 'Ngôi nhà ban đêm', ['1:house', '1:room']],
+    ['D1.9', 'Ngăn kéo và cuốn nhật ký', ['1:drawer']],
+    ['D1.10', 'Con ngựa gỗ, ký ức về Mary, đi ngủ', ['1:horse', '1:memwin', '1:memory', '1:nightbed', '1:sleep']],
+  ]],
+  ['Ngày 2', [
+    ['D2.1', 'Bình minh', ['2m:dawn']],
+    ['D2.2', 'John trên giường, gối của Mary', ['2m:bed']],
+    ['D2.3', 'Vườn tulip, cửa sổ và ghế của Mary', ['2m:garden']],
+    ['D2.5', 'Đường đi làm', ['2m:street']],
+    ['D2.6', 'Bàn làm việc và cái bắt tay ngoài cửa sổ', ['2m:desk', '2:bench']],
+    ['D2.7', 'Điếu thuốc, quán rượu', ['2:leave', '2:tavern']],
+    ['D2.8', 'Paul ở cửa quán', ['2:door']],
+    ['D2.9', 'Lại cuốn nhật ký', ['2:drawer']],
+    ['D2.10', 'Hộp nhạc, ký ức đám cưới', ['2:wedding']],
+  ]],
+  ['Ngày 3', [
+    ['D3.1', 'Buổi sáng như mọi ngày', ['3:dawn', '3:bed', '3:garden']],
+    ['D3.2', 'Ký ức: những củ tulip đầu tiên', ['3:bulbs']],
+    ['D3.3', 'Mây che', ['3:clouds']],
+    ['D3.4', 'Tháo biển hiệu xưởng', ['3:sign']],
+    ['D3.5', 'Xưởng trống, ký ức thời trẻ', ['3:cleared']],
+    ['D3.6', 'Lá thư, John gục xuống', ['3:letter', '3:slump']],
+  ]],
+  ['Bệnh viện', [
+    ['D3.7a', 'Tỉnh dậy', ['3:ward']],
+    ['D3.7b', 'Gượng đứng dậy, xe lăn', ['3:rise']],
+    ['D3.7c', 'Hành lang', ['3:corridor']],
+    ['D3.7d', 'Phòng bác sĩ', ['3:office']],
+    ['D3.7e', 'Ký giấy từ chối điều trị', ['3:refusal']],
+    ['D3.7f', 'Nụ cười của John', ['3:smile']],
+  ]],
+  ['Về nhà', [
+    ['D3.8a', 'Ghế của Mary, lau bụi', ['3:home', '3:dust']],
+    ['D3.8b', 'Ký ức: chiếc khăn và chú lính chì', ['3:scarf', '3:sew']],
+    ['D3.8c', 'Ký ức: giường bệnh, tulip nở', ['3:farewell', '3:tulips']],
+    ['D3.9a', 'Mở nhật ký', ['3:pages']],
+    ['D3.9b', 'Danh sách điều ước', ['3:wishes']],
+    ['D3.9c', 'Lá thư cuối của Mary', ['3:lastpage']],
+    ['D3.9d', 'Mary ở phía xa', ['3:faraway']],
+  ]],
+];
+const RATES = { ok: ['Đạt', '--ok'], fix: ['Cần sửa', '--fix'], redo: ['Làm lại', '--redo'] };
+const KEY = 'john-todo-list-review', $ = id => document.getElementById(id), game = $('game');
+const build = (location.pathname.match(/\/builds\/(v[\d.]+)\//) || [])[1] || (window.BUILD === 'dev' ? 'bản thử trên máy' : window.BUILD);
+let D = { who: '', all: '', s: {} }, open = null, now = null, kept = true;
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.s) D = { ...D, ...o }; } catch (e) { /* nothing saved, or storage is off */ }
+const scenes = DAYS.flatMap(d => d[1]), note = id => (D.s[id] && D.s[id].note || '').trim(), rate = id => D.s[id] && D.s[id].rate, done = id => !!(rate(id) || note(id));
+const say = s => { $('said').textContent = s; };
+const tell = m => game.contentWindow.postMessage({ review: 1, ...m }, '*');
+
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function store() { // every change, at once
+  try { localStorage.setItem(KEY, JSON.stringify(D)); kept = true; } catch (e) { kept = false; }
+  say(kept ? 'Đã lưu trên trình duyệt này, chưa gửi đi đâu.' : 'Trình duyệt không cho lưu. Hãy tải file trước khi đóng trang.');
+}
+const ui = {};
+function paint(id) {
+  const u = ui[id], r = rate(id); u.mark.className = 'mark ' + (r || (note(id) ? 'note' : '')); u.mark.textContent = r ? RATES[r][0] : note(id) ? 'Có ghi chú' : '';
+  for (const k in RATES) u.rates[k].setAttribute('aria-pressed', r === k);
+  u.box.classList.toggle('now', now === id); u.form.hidden = open !== id; u.head.setAttribute('aria-expanded', open === id);
+}
+function count() { const n = k => scenes.filter(s => rate(s[0]) === k).length; $('count').textContent = `Bản: ${build} · Đã đánh giá ${scenes.filter(s => done(s[0])).length}/${scenes.length} cảnh · ${n('ok')} đạt, ${n('fix')} cần sửa, ${n('redo')} làm lại`; }
+function show(id) { const was = open; open = id; if (was) paint(was); if (id) paint(id); }
+const typing = e => e.addEventListener('focus', () => tell({ pause: 1 }));
+for (const [day, list] of DAYS) {
+  $('scenes').append(el('h2', { textContent: day }));
+  for (const [id, name, at] of list) {
+    const u = ui[id] = { rates: {}, mark: el('span'), form: el('div', { className: 'form' }) }, r = el('div', { className: 'rate row' });
+    u.head = el('button', { type: 'button', onclick: () => show(open === id ? null : id) }, el('span', { className: 'id', textContent: id }), el('span', { className: 'name', textContent: name }), u.mark);
+    for (const k in RATES) { const b = u.rates[k] = el('button', { type: 'button', textContent: RATES[k][0], onclick: () => { D.s[id] = { ...D.s[id], rate: rate(id) === k ? null : k }; store(); paint(id); count(); } }); b.style.setProperty('--c', `var(${RATES[k][1]})`); r.append(b); }
+    u.note = el('textarea', { value: D.s[id] && D.s[id].note || '', placeholder: 'Chỗ nào chưa ổn, muốn đổi thành thế nào?', oninput: () => { D.s[id] = { ...D.s[id], note: u.note.value }; store(); paint(id); count(); } });
+    u.note.setAttribute('aria-label', `Nhận xét ${id}`); typing(u.note);
+    u.form.append(r, u.note, el('button', { type: 'button', className: 'go', textContent: 'Chơi cảnh này', onclick: () => { tell({ jump: at[0] }); game.focus(); } }));
+    u.box = el('div', { className: 'scene' }, u.head, u.form); $('scenes').append(u.box); paint(id);
+  }
+}
+for (const k of ['who', 'all']) { $(k).value = D[k]; $(k).oninput = () => { D[k] = $(k).value; store(); }; typing($(k)); }
+count();
+
+// The game says which scene it is in. The form follows it, but never while someone is writing in another one.
+addEventListener('message', e => {
+  if (e.source !== game.contentWindow || !e.data || !e.data.at) return;
+  const s = scenes.find(q => q[2].includes(e.data.at)), id = s ? s[0] : null; if (!id || id === now) return;
+  const was = now; now = id; if (was) paint(was); paint(id);
+  if (document.activeElement && document.activeElement.matches('textarea, input')) return;
+  show(id); ui[id].box.scrollIntoView({ block: 'nearest' });
+});
+
+// ---- The file -----------------------------------------------------------------------------------------------------
+const two = n => String(n).padStart(2, '0'), day = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+function report() {
+  const d = new Date(), n = k => scenes.filter(s => rate(s[0]) === k), left = scenes.filter(s => !done(s[0])), out = ['# Đánh giá John Todo List, Chapter 1', '', `- Người đánh giá: ${D.who.trim() || '(chưa ghi)'}`, `- Ngày: ${day(d)} ${two(d.getHours())}:${two(d.getMinutes())}`, `- Bản game: ${build}`, `- Kết quả: ${n('ok').length} đạt, ${n('fix').length} cần sửa, ${n('redo').length} làm lại, ${left.length} chưa đánh giá`, ''];
+  if (D.all.trim()) out.push('## Nhận xét chung', '', D.all.trim(), '');
+  for (const [name, list] of DAYS) { const has = list.filter(s => done(s[0])); if (!has.length) continue; out.push(`## ${name}`, ''); for (const [id, title] of has) { out.push(`### ${id} ${title}: ${rate(id) ? RATES[rate(id)][0] : 'Chưa chấm'}`, ''); if (note(id)) out.push(note(id), ''); } }
+  if (left.length) out.push('## Chưa đánh giá', '', left.map(s => s[0]).join(', '), '');
+  return out.join('\n');
+}
+$('save').onclick = () => {
+  const who = D.who.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase(), a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + report()], { type: 'text/markdown;charset=utf-8' })), download: `danh-gia-john-todo-list-${day(new Date())}${who ? '-' + who : ''}.md` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say(`Đã tạo file ${a.download}.`);
+};
+$('copy').onclick = async () => {
+  const s = report(); let ok = false; try { await navigator.clipboard.writeText(s); ok = true; } catch (e) { const t = el('textarea', { value: s }); document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  say(ok ? 'Đã chép. Dán vào tin nhắn hoặc tài liệu là xong.' : 'Không chép được. Hãy dùng nút tải file.');
+};
+$('clear').onclick = () => { if (!confirm('Xóa toàn bộ đánh giá trên trình duyệt này? Không lấy lại được.')) return; D = { who: '', all: '', s: {} }; store(); $('who').value = $('all').value = ''; for (const s of scenes) { ui[s[0]].note.value = ''; paint(s[0]); } count(); say('Đã xóa.'); };
+</script>
+</body>
+</html>

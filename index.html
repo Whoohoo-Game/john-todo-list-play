@@ -593,6 +593,22 @@ if (CHEAT_ON) {
   else if (params.get('cheat') === '1') setCheat(true); // asked for by the link: open at once, no key needed (phones too)
 }
 
+// ---- Review page (feedback.html): it holds this page in a frame, is told the scene, and may jump to one or pause ----
+if (params.get('review') === '1' && parent !== window) {
+  let told = '';
+  setInterval(() => {
+    if (scene === 'title' || scene === 'results') { told = ''; return; }
+    const D = state.day, day = D.n === 1 && ['dawn', 'bed', 'garden', 'street', 'desk'].includes(D.scene) ? '2m' : D.n; // Day 2's morning runs with day.n = 1
+    const at = state.phase === 'day' || D.n === 2 ? `${day}:${D.scene}` : `1:${state.phase}`;
+    if (at !== told) { told = at; parent.postMessage({ at }, '*'); }
+  }, 200);
+  addEventListener('message', e => {
+    if (e.source !== parent || !e.data || !e.data.review) return;
+    if (e.data.jump) jumpTo(e.data.jump);
+    if (e.data.pause && scene === 'play') scene = 'pause';
+  });
+}
+
 last = clock.now();
 if (params.get('manual') === '1') drawFrame();
 else { requestAnimationFrame(frame); setInterval(timer, 50); }
